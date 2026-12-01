@@ -24,14 +24,19 @@ cero de las cuatro: por eso es piloto.
   confirmar), 5 barberos con foto (Néstor, Erick, Abrahm Martínez,
   Dafnne, Jonathan Shavez — sin apellidos inventados; Dorado es el
   dueño, NO barbero), reserva por barbero con bloqueo por hora, promo
-  cuando hay una activa, tarjeta del dueño en el pie.
+  cuando hay una activa. Sin enlace al panel en el pie: el panel es
+  solo su link aparte (1 dic 2026).
 - `panel.html` — panel del dueño (enlace aparte, no se comparte con
-  clientes; lleva `noindex, nofollow`): reservas por barbero y día,
-  zona EN VIVO "Agendando...", simulador del bot por WhatsApp + editor
-  directo de precios y promo.
+  clientes; lleva `noindex, nofollow`): reservas por barbero y día con
+  botón Aprobar por cita (la confirmada sigue bloqueando su hora),
+  zona EN VIVO "Agendando...", editor directo de precios, promo,
+  WhatsApp y horarios (con domingo), y sección Clientes (CRM) con
+  segmentos y recordatorios/ofertas por WhatsApp. Sin chat simulado
+  (quitado 1 dic 2026).
 - `db.js` — habla con Supabase por **RPC validadas** (Sesión 27,
-  sección 8 del schema): reservar, cancelar, listar y cambiar precios
-  ya no son inserts/updates directos. Sin config, modo demo local.
+  sección 8 y sección 9 del schema): reservar, confirmar, cancelar,
+  listar, clientes del CRM y cambiar precios ya no son inserts/updates
+  directos. Sin config, modo demo local.
 - `supabase-config.js` — **YA LLENO** con la URL y la anon key pública
   del proyecto `barber-24k` (ref ddkbogcwsaeulmvayywx). La anon key es
   pública por diseño. NUNCA poner aquí la service_role key.
@@ -41,10 +46,11 @@ cero de las cuatro: por eso es piloto.
   `/horario` cambia el horario real (`hours_weekday`/`hours_sat`).
 - `supabase-schema.sql` — las 5 tablas + RLS + GRANTs (ejecutado en
   Supabase el 30 nov 2026) + **sección 8: 7 funciones RPC y
-  endurecimiento**. La sección 8 hay que ejecutarla en el SQL Editor
-  (ver "Despliegue", paso 2) ANTES de que la página funcione en vivo:
-  sin ella, las reservas por RPC fallan (a propósito, no hay fallback
-  silencioso al insert directo).
+  endurecimiento** + **sección 9: confirmar_cita y clientes_crm**
+  (1 dic 2026). Cada sección se ejecuta sola en el SQL Editor (ver
+  "Despliegue", paso 2). Sin la sección que le toca, las reservas por
+  RPC fallan (a propósito, no hay fallback silencioso al insert
+  directo).
 - `assets/` — fachada + fotos reales de los 5 barberos.
 - `BOT-TELEGRAM.md` — pasos para crear el bot en BotFather y activarlo.
 
@@ -61,18 +67,10 @@ cero de las cuatro: por eso es piloto.
    con curl que leer barberos sigue en HTTP 200:
    `curl -s -o /dev/null -w "%{http_code}" "https://ddkbogcwsaeulmvayywx.supabase.co/rest/v1/barbers?select=id,name&apikey=<ANON-KEY>" -H "Authorization: Bearer <ANON-KEY>"` (debe dar 200).
    La anon key está en `supabase-config.js`.
-   **Estado verificado 1 dic 2026: la sección 8 todavía NO está aplicada
-   en el proyecto real** — `POST /rest/v1/rpc/huecos_ocupados` devuelve
-   404 (la función no existe) y anon todavía puede leer `reservations`
-   (0 filas). Las lecturas (barbers 5, settings 6, service_prices 9)
-   siguen en HTTP 200. El código de este paquete ya usa las RPC y está
-   verificado en local con mocks (ver pruebas en el reporte de entrega);
-   sin la sección 8 aplicada, las reservas en vivo FALLAN con error
-   visible (a propósito: no hay fallback silencioso al insert directo).
-   **Si la sección 8 no se pudiera aplicar en el proyecto real, el
-   retroceso es**: revertir `db.js` al insert/update directo anterior
-   y documentar el paquete como "piloto con el panel en revisión"
-   (sin afirmar que quedó endurecido).
+   **Estado verificado 1 dic 2026 12:16: la sección 8 SÍ está aplicada**
+   en el proyecto real (6/6 pruebas con curl: reserva, huecos,
+   cancelación y bloqueo de lectura directa). La sección 9 se aplica
+   igual: pegar SOLO la sección 9 en el SQL Editor y ejecutar.
 3. Poner el **dominio final** en `index.html`: buscar `__DOMINIO__` en
    la etiqueta `og:image` y reemplazarlo por el dominio real de Vercel
    (p. ej. `https://barber-24k.vercel.app`). Sin esto, la miniatura de
@@ -102,13 +100,16 @@ Supabase no cambia: es el mismo proyecto `barber-24k` (plan Free).
 
 Mientras la página y Goldie conviven, Dorado hace esto todos los días:
 
-1. **Confirmar cada cita por WhatsApp**: cuando llega una reserva nueva
-   en el panel (o en Goldie), Dorado confirma al cliente por WhatsApp
-   con el nombre, el barbero, el día y la hora. La página todavía NO
-   confirma sola.
+1. **Aprobar cada cita en el panel y confirmarla por WhatsApp**: cuando
+   llega una reserva nueva en el panel (o en Goldie), Dorado toca
+   **Aprobar** en esa cita y luego **Avisar por WhatsApp** (el mensaje
+   ya va escrito con nombre, barbero, día y hora). La página todavía
+   NO confirma sola.
 2. **Recordatorio la noche anterior**: la noche antes, Dorado manda el
-   recordatorio por WhatsApp a cada cliente del día siguiente (desde el
-   panel: día, hora, barbero). La página todavía NO recuerda sola.
+   recordatorio por WhatsApp a cada cliente del día siguiente (desde la
+   sección Clientes del panel: botón **Recordar por WhatsApp**; y a los
+   que llevan 30+ días sin venir, **Enviar oferta** desde el segmento).
+   La página todavía NO recuerda sola.
 3. **Revisar Goldie Y el panel en horas pico** (10:00–12:00 y 16:00–20:00):
    las dos agendas no se sincronizan entre sí. Si un cliente reserva en
    Goldie y otro en la página a la misma hora con el mismo barbero, hay
@@ -139,8 +140,10 @@ Qué cerró la sección 8 (RPC validadas):
 Qué SIGUE ABIERTO (piloto con el panel en revisión):
 - **El panel NO tiene clave.** Quien tenga el enlace ve todas las
   reservas y puede cancelar y cambiar precios. Por eso el enlace es
-  solo para Dorado, por WhatsApp privado. La clave real (Supabase Auth)
-  es el siguiente paso.
+  solo para Dorado, por WhatsApp privado. La clave con PIN está
+  pendiente del voto de Miguel (1 dic 2026: PIN rápido, login con
+  correo, o link con clave). La clave real (Supabase Auth) es el
+  siguiente paso.
 - Las RPC las puede llamar cualquiera con la anon key dentro de su
   validación: cancelar una cita conociendo su id, listar el panel,
   cambiar un precio dentro del rango. No se puede leer la tabla entera
@@ -155,6 +158,8 @@ Qué SIGUE ABIERTO (piloto con el panel en revisión):
 
 ## Qué queda para después (según la síntesis de la Sesión 27)
 
+- **Clave del panel**: Miguel vota entre PIN rápido, login con correo,
+  o link con clave (pendiente 1 dic 2026).
 - **Autenticación del dueño** (Supabase Auth) en el panel + clave
   real, para que el enlace no sea la única protección.
 - **CAPTCHA** en el formulario de reserva.

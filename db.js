@@ -99,7 +99,7 @@
     return null;
   }
 
-  // ---- Precios y servicios editables por el dueño (bot de WhatsApp) ----
+  // ---- Precios y servicios editables por el dueño (editor del panel) ----
   // Los precios base viven en SERVICES (verificados en HeyGoldie, 30 nov 2026).
   // La tabla `service_prices` (Supabase) o los overrides locales (demo)
   // los sobreescriben: price (null = sin cambio; en greca null = rango
@@ -334,7 +334,7 @@
     var s = toMinutes(start), e = s + duration;
     return reservations.some(function (r) {
       if (r.day !== dayStr) return false;
-      if (r.status && r.status !== 'active') return false;
+      if (r.status && r.status !== 'active' && r.status !== 'confirmed') return false;
       if (barberId && r.barber_id && r.barber_id !== barberId) return false;
       var rs = toMinutes(r.time), re = rs + (r.duration_minutes || 60);
       return s < re && rs < e;
@@ -542,6 +542,44 @@
     });
   }
 
+  // Aprobar: una cita pendiente ('active') pasa a 'confirmed'. La hora
+  // sigue bloqueada igual que antes (huecos_ocupados cuenta las dos).
+  function confirmReservation(id) {
+    return ready.then(function () {
+      if (mode === 'supabase' && supabaseClient) {
+        return rpc('confirmar_cita', { p_id: id }).then(function () {});
+      }
+      var list = demoLoad().map(function (r) {
+        if (String(r.id) === String(id) && (!r.status || r.status === 'active')) r.status = 'confirmed';
+        return r;
+      });
+      demoSave(list);
+    });
+  }
+
+  // Clientes del CRM: una fila por teléfono, con sus citas (sin cancelar).
+  // Nombre del último registro, nº de citas, primera y última cita,
+  // último servicio y total gastado.
+  function loadClients() {
+    return ready.then(function () {
+      if (mode === 'supabase' && supabaseClient) {
+        return rpc('clientes_crm', {}).then(function (rows) { return rows || []; });
+      }
+      var byPhone = {};
+      demoLoad().filter(function (r) { return r.status !== 'cancelled'; }).forEach(function (r) {
+        var phone = String(r.phone || '').replace(/\D/g, '').slice(-10);
+        if (!phone) return;
+        var c = byPhone[phone] || (byPhone[phone] = { phone: phone, name: r.name, visits: 0, last_day: null, last_service: null, total_spent: 0, first_day: null });
+        c.visits += 1;
+        c.total_spent += (r.price || 0);
+        if (!c.first_day || r.day < c.first_day) c.first_day = r.day;
+        if (!c.last_day || r.day >= c.last_day) { c.last_day = r.day; c.last_service = r.service; if (r.name) c.name = r.name; }
+      });
+      return Object.keys(byPhone).map(function (k) { return byPhone[k]; })
+        .sort(function (a, b) { return (b.last_day || '') < (a.last_day || '') ? -1 : 1; });
+    });
+  }
+
   // ---- Actividad EN VIVO "Agendando..." (como el "Escribiendo..." de WhatsApp) ----
   // Una fila por cliente que está eligiendo barbero, servicio, día, hora o
   // escribiendo su nombre. NO es una reserva y NO bloquea la hora: solo
@@ -697,169 +735,6 @@
     return function () { global.removeEventListener('storage', handler); };
   }
 
-  // ---- Bot editor por WhatsApp (simulador en el panel del dueño) ----
-  // El dueño escribe como por WhatsApp ("Corte $200", "Promo: 2x1...") y
-  // el bot responde con la vista previa del cambio; al confirmar, cambia
-  // en la página y en la base. ESTO ES UN SIMULADOR dentro del panel:
-  // el bot REAL de WhatsApp Business todavía no está conectado (necesita
-  // número Business del dueño + verificación de Meta + webhook).
-  // El bot REAL de Telegram se está haciendo aparte, en archivos nuevos.
-  function normText(s) {
-    return String(s || '').toLowerCase()
-      .replace(/[áàä]/g, 'a').replace(/[éèë]/g, 'e').replace(/[íìï]/g, 'i')
-      .replace(/[óòö]/g, 'o').replace(/[úùü]/g, 'u').replace(/ñ/g, 'n')
-      .replace(/[^a-z0-9$:\.\- ]/g, ' ').replace(/\s+/g, ' ').trim();
-  }
-  var SERVICE_ALIASES = [
-    { id: 'corte-barba-deluxe', names: ['corte y barba deluxe', 'corte barba deluxe', 'barba deluxe'] },
-    { id: 'corte-deluxe', names: ['corte deluxe', 'corte de pelo deluxe', 'deluxe'] },
-    { id: 'corte-barba', names: ['corte y barba', 'corte barba'] },
-    { id: 'corte-nino', names: ['corte nino', 'corte de nino', 'nino'] },
-    { id: 'diseno-greca', names: ['diseno o greca', 'diseno', 'greca'] },
-    { id: 'toalla-caliente', names: ['toalla caliente', 'toalla'] },
-    { id: 'cejas', names: ['alineado de cejas', 'cejas', 'ceja'] },
-    { id: 'pigmento', names: ['aplicacion de pigmento', 'pigmento'] },
-    { id: 'corte', names: ['corte de pelo', 'corte'] }
-  ];
-  function matchService(n) {
-    for (var i = 0; i < SERVICE_ALIASES.length; i++) {
-      for (var j = 0; j < SERVICE_ALIASES[i].names.length; j++) {
-        if (n.indexOf(SERVICE_ALIASES[i].names[j]) !== -1) return serviceById(SERVICE_ALIASES[i].id);
-      }
-    }
-    return null;
-  }
-  // "hasta las 6" = 18:00, "hasta las 2" = 14:00, "hasta las 12" = 12:00.
-  // "abre a las 9" = 09:00. Con am/pm explícito, se respeta.
-  function parseHour(token, isClose) {
-    var m = String(token || '').match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/);
-    if (!m) return null;
-    var h = parseInt(m[1], 10), min = m[2] ? parseInt(m[2], 10) : 0;
-    if (m[3] === 'pm') { if (h < 12) h += 12; }
-    else if (m[3] === 'am') { if (h === 12) h = 0; }
-    else if (isClose) { if (h >= 1 && h <= 11) h += 12; }
-    if (h < 0 || h > 23 || min < 0 || min > 59) return null;
-    return (h < 10 ? '0' : '') + h + ':' + (min < 10 ? '0' : '') + min;
-  }
-  // Entiende el mensaje del dueño y devuelve una acción con su vista previa.
-  // No cambia nada: el cambio se aplica solo al confirmar (applyBotAction).
-  function parseBotCommand(rawText) {
-    var text = String(rawText || '').trim();
-    var n = normText(text);
-    if (!n) return { type: 'unknown', preview: 'Escribe un cambio, por ejemplo: "Corte $200".' };
-    // 1) Quitar promo
-    if (n.indexOf('promo') !== -1 && /(quit|desactiv|apag|sin promo|borra)/.test(n)) {
-      return { type: 'promo_off', preview: 'Se quita la promo actual. La página ya no va a mostrar promo. ¿Confirmo?' };
-    }
-    // 2) Poner promo (también "2x1..." sin la palabra promo)
-    if (n.indexOf('promo') !== -1 || /2x1|3x2/.test(n)) {
-      var ptxt = text.replace(/^\s*(pon|poner|activa|activar|nueva|agrega|agregar)?\s*promo\s*:?\s*/i, '').trim();
-      if (!ptxt) return { type: 'unknown', preview: '¿Qué promo pongo? Escríbela completa, por ejemplo: "Promo: 2x1 en corte los martes".' };
-      return { type: 'promo_set', text: ptxt, preview: 'Promo nueva: «' + ptxt + '». Se va a ver en el héroe de la página del cliente. ¿La activo?' };
-    }
-    // 3) Cambiar WhatsApp de citas
-    if (n.indexOf('whatsapp') !== -1 || n.indexOf('whats') !== -1) {
-      var digits = text.replace(/\D/g, '');
-      if (digits.length >= 12) digits = digits.slice(-10);
-      if (digits.length === 10) {
-        return { type: 'whatsapp', number: digits, preview: 'El WhatsApp de citas cambia de ' + getWhatsApp().display + ' a ' + formatPhoneDisplay(digits) + '. ¿Confirmo?' };
-      }
-      return { type: 'unknown', preview: '¿A qué número lo cambio? Escríbelo con 10 dígitos, por ejemplo: "WhatsApp 311 123 4567".' };
-    }
-    // 4) Activar / desactivar un servicio
-    var toggleM = n.match(/\b(desactiva|activa|apaga|prende|oculta|muestra)\b/);
-    if (toggleM) {
-      var tsvc = matchService(n);
-      var off = toggleM[1] === 'desactiva' || toggleM[1] === 'apaga' || toggleM[1] === 'oculta';
-      if (!tsvc) return { type: 'unknown', preview: '¿Qué servicio ' + (off ? 'desactivo' : 'activo') + '? Por ejemplo: "Desactiva corte niño".' };
-      return { type: 'service_toggle', serviceId: tsvc.id, serviceName: tsvc.name, active: !off,
-        preview: off
-          ? '«' + tsvc.name + '» quedará desactivado: ya no se va a ver en la página ni se podrá reservar. ¿Confirmo?'
-          : '«' + tsvc.name + '» vuelve a estar activo: se ve en la página y se puede reservar. ¿Confirmo?' };
-    }
-    // 5) Horario
-    if (n.indexOf('horario') !== -1 || /hasta las|hasta la|cierra|abre|desde las/.test(n)) {
-      var dayKey = null, dayLabel = '';
-      if (n.indexOf('sabado') !== -1) { dayKey = 'sat'; dayLabel = 'el sábado'; }
-      else if (n.indexOf('domingo') !== -1) { dayKey = 'sun'; dayLabel = 'el domingo'; }
-      else if (/(lunes a viernes|entre semana|lun a vie|lunes|martes|miercoles|jueves|viernes)/.test(n)) { dayKey = 'weekday'; dayLabel = 'de lunes a viernes'; }
-      var isClose = /(hasta las|hasta la|cierra)/.test(n);
-      var isOpen = /(abre|desde las)/.test(n);
-      var timeM = n.match(/(hasta las|hasta la|cierra a las|abre a las|desde las)\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/);
-      var time = timeM ? parseHour(timeM[2], isClose && !isOpen) : null;
-      if (!dayKey || !time || (!isClose && !isOpen)) {
-        return { type: 'unknown', preview: '¿Qué horario cambio? Por ejemplo: "Horario sábado hasta las 6" o "Horario lunes a viernes abre a las 9".' };
-      }
-      if (dayKey === 'sun' && !HOURS[0]) {
-        return { type: 'unknown', preview: 'El domingo está cerrado. Si lo quieres abrir, dime desde qué hora y hasta qué hora, por ejemplo: "Domingo de 10 a 5".' };
-      }
-      return { type: isClose ? 'hours_close' : 'hours_open', day: dayKey, dayLabel: dayLabel, time: time,
-        preview: 'Horario ' + dayLabel + ': ' + (isClose ? 'cierra' : 'abre') + ' a las ' + time + '. ' +
-          (isClose ? 'Las citas ya agendadas después de esa hora no se mueven; solo ya no se podrá reservar más tarde. ' : '') + '¿Confirmo?' };
-    }
-    // 6) Precio de un servicio
-    var svc = matchService(n);
-    if (svc) {
-      var pm = n.match(/\$?\s*(\d{2,4})\s*(pesos|mxn)?\b/);
-      if (!pm) return { type: 'unknown', preview: '¿A cuánto pongo «' + svc.name + '»? Por ejemplo: "Corte $200".' };
-      var price = parseInt(pm[1], 10);
-      if (price < 10 || price > 2000) return { type: 'unknown', preview: 'Ese precio se ve raro ($' + price + '). Los precios van de $10 a $2,000. ¿Cuánto es en realidad?' };
-      var old = serviceById(svc.id);
-      var oldTxt = old && old.price != null ? formatPrice(old.price) : '$20–$50 (rango)';
-      return { type: 'price', serviceId: svc.id, serviceName: svc.name, price: price,
-        preview: '«' + svc.name + '»: ' + oldTxt + ' → ' + formatPrice(price) + '. ¿Confirmo el cambio?' };
-    }
-    return { type: 'unknown', preview: 'No entendí ese cambio. Prueba con: "Corte $200", "Promo: 2x1 en corte los martes", "Horario sábado hasta las 6" o "Desactiva corte niño".' };
-  }
-  function applyHoursAction(a) {
-    var key = a.day === 'sat' ? 'hours_sat' : (a.day === 'sun' ? 'hours_sun' : 'hours_weekday');
-    var s = currentSettings || DEFAULT_SETTINGS;
-    var blocks = parseHoursBlocks(s[key]);
-    if (!blocks) return Promise.resolve('Ese día no tiene horario para cambiar.');
-    if (a.type === 'hours_close') {
-      var last = blocks[blocks.length - 1];
-      if (toMinutes(a.time) <= last[0]) return Promise.resolve('Esa hora de cierre (' + a.time + ') es antes de la apertura (' + fromMinutes(last[0]) + '). Dime otra hora.');
-      last[1] = toMinutes(a.time);
-    } else {
-      var first = blocks[0];
-      if (toMinutes(a.time) >= first[1]) return Promise.resolve('Esa hora de apertura (' + a.time + ') es después del cierre (' + fromMinutes(first[1]) + '). Dime otra hora.');
-      first[0] = toMinutes(a.time);
-    }
-    return saveSetting(key, hoursBlocksToValue(blocks)).then(function () {
-      return 'Listo, horario ' + a.dayLabel + ' actualizado: ' + getHoursText() + '. Ya se ve así en la página.';
-    });
-  }
-  // Aplica una acción ya confirmada por el dueño. Devuelve el mensaje final.
-  function applyBotAction(a) {
-    if (!a || a.type === 'unknown') return Promise.resolve(a && a.preview ? a.preview : 'No entendí ese cambio.');
-    if (a.type === 'price') {
-      return saveServicePrice(a.serviceId, a.price, true).then(function () {
-        return 'Listo, «' + a.serviceName + '» ahora cuesta ' + formatPrice(a.price) + '. Ya se ve así en la página del cliente.';
-      });
-    }
-    if (a.type === 'promo_set') {
-      return saveSetting('promo_text', a.text).then(function () { return saveSetting('promo_active', 'true'); })
-        .then(function () { return 'Listo, promo activa: «' + a.text + '». Ya se ve en el héroe de la página.'; });
-    }
-    if (a.type === 'promo_off') {
-      return saveSetting('promo_active', 'false').then(function () { return 'Listo, promo quitada. La página ya no muestra promo.'; });
-    }
-    if (a.type === 'service_toggle') {
-      return toggleService(a.serviceId, a.active).then(function () {
-        return a.active ? ('Listo, «' + a.serviceName + '» está activo otra vez.') : ('Listo, «' + a.serviceName + '» quedó desactivado.');
-      });
-    }
-    if (a.type === 'hours_close' || a.type === 'hours_open') {
-      return applyHoursAction(a);
-    }
-    if (a.type === 'whatsapp') {
-      return saveSetting('whatsapp_citas', a.number).then(function () {
-        return 'Listo, el WhatsApp de citas ahora es ' + formatPhoneDisplay(a.number) + '. Ya se ve así en la página.';
-      });
-    }
-    return Promise.resolve('No entendí ese cambio.');
-  }
-
   // Banner de estado de la base, para poner en pantalla sin fingir nada.
   function dbStatusText() {
     if (mode === 'supabase') return { mode: 'supabase', text: 'Base en la nube conectada (Supabase) · las reservas se guardan y aparecen en vivo.' };
@@ -889,6 +764,8 @@
     loadReservations: loadReservations,
     saveReservation: saveReservation,
     cancelReservation: cancelReservation,
+    confirmReservation: confirmReservation,
+    loadClients: loadClients,
     subscribeReservations: subscribeReservations,
     // Servicios y ajustes editables por el dueño (bot editor)
     loadServices: loadServices,
@@ -902,8 +779,6 @@
     getWhatsApp: getWhatsApp,
     getHoursText: getHoursText,
     subscribeSettings: subscribeSettings,
-    parseBotCommand: parseBotCommand,
-    applyBotAction: applyBotAction,
     // Actividad "Agendando..." en vivo
     startActivity: startActivity,
     updateActivity: updateActivity,

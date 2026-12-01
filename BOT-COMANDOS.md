@@ -7,21 +7,20 @@ a editarla por WhatsApp con bot.**
 
 ## Estado honesto (30 nov 2026)
 
-- **HOY hay un SIMULADOR dentro del panel del dueño** (`panel.html`,
-  sección "Editar por WhatsApp (bot)"). El dueño escribe ahí el mensaje
-  como lo escribiría por WhatsApp, el bot responde con la **vista previa**
-  del cambio y los botones **Confirmar / Cancelar**. Nada cambia sin que
-  confirme. Lo confirmado SÍ cambia la página y la base (Supabase o demo
-  local).
+- **El chat simulado de WhatsApp del panel se quitó el 1 dic 2026**
+  (voto de Miguel: si le preguntas algo no te responde, no sirve para
+  nada). El panel ahora edita directo: tabla de precios, promo,
+  WhatsApp de citas y horarios (con domingo), sin chat de por medio.
 - **El bot REAL de WhatsApp Business todavía NO está conectado.** Falta:
   número de WhatsApp Business del dueño, verificación de Meta (Business
   Manager), webhook y aprobación. Ver "Qué falta para el bot real" abajo.
 - **El bot REAL de Telegram va aparte** (ver `BOT-TELEGRAM.md`): mismo
   flujo (vista previa + Confirmar/Cancelar), sin verificación de Meta.
-  Los dos bots usan las mismas tablas (`settings`, `service_prices`) y
-  el mismo parser (`parseBotCommand` en `db.js`).
+  Los dos bots usan las mismas tablas (`settings`, `service_prices`).
+  El bot de Telegram trae su propio parser en `api/telegram-bot.js`
+  (el parser del panel se quitó el 1 dic 2026 con el simulador).
 
-## Comandos (los mismos en el simulador y en el bot real)
+## Comandos (los mismos en Telegram y en el bot real de WhatsApp)
 
 El bot entiende español normal, con o sin acentos, con o sin "$". Siempre
 responde primero con la vista previa; el cambio se aplica solo al confirmar.
@@ -93,13 +92,13 @@ un barbero nuevo, cambiar la foto de la fachada, cambiar la dirección,
 ni mover citas ya agendadas. Esos cambios se hacen en el panel directo
 o se piden aparte.
 
-## Editor directo (respaldo, en el mismo panel)
+## Editor directo (en el mismo panel)
 
-Debajo del simulador, el panel tiene el editor directo: tabla de los 9
-servicios con precio y casilla Activo (botón "Guardar precios" y
-"Restablecer precios originales"), promo con su casilla de activa,
-WhatsApp de citas y horarios (mañana/tarde entre semana, sábado).
-Es lo mismo que hace el bot, sin chat.
+El panel edita directo: tabla de los 9 servicios con precio y casilla
+Activo (botón "Guardar precios" y "Restablecer precios originales"),
+promo con su casilla de activa, WhatsApp de citas y horarios
+(mañana/tarde entre semana, sábado y domingo). Es lo mismo que hace
+el bot, sin chat.
 
 ## Dónde se guarda cada cambio
 
@@ -119,12 +118,12 @@ Es lo mismo que hace el bot, sin chat.
 2. **Verificación de Meta**: cuenta en Meta Business Manager verificada
    (la verificación de empresa puede tardar días y pedir documentos del
    negocio).
-3. **Webhook**: un endpoint que reciba los mensajes (Netlify Function
-   con el mismo parser de `db.js`) y responda con la vista previa y los
+3. **Webhook**: un endpoint que reciba los mensajes (con el mismo
+   parser del bot de Telegram) y responda con la vista previa y los
    botones Confirmar / Cancelar.
 4. **Aprobación del dueño** para que el bot conteste en su número y para
    el cobro de $3,000 MXN/año por el acceso de edición.
 
-Mientras eso no esté, el simulador del panel + el bot real de Telegram
-(BOT-TELEGRAM.md) son el camino: el dueño ya puede cambiar precios,
-promo, horarios y WhatsApp hoy mismo, desde el panel.
+Mientras eso no esté, el editor directo del panel + el bot real de
+Telegram (BOT-TELEGRAM.md) son el camino: el dueño ya puede cambiar
+precios, promo, horarios y WhatsApp hoy mismo, desde el panel.

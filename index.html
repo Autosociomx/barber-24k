@@ -101,12 +101,12 @@
       <a class="btn-sec" href="https://www.instagram.com/24k_goldn_barber_shop/">Instagram @24k_goldn_barber_shop</a>
     </p>
     <p style="margin-top:10px">Teléfono: <a href="tel:+523111364934">311-136-4934</a> · El número es teléfono confirmado; como WhatsApp para citas sigue por confirmar con el dueño.</p>
-    <p class="nota" style="margin-top:10px">Nombre real del negocio: 24K Goldn Barber Shop. El perfil de Instagram es de Dorado, el dueño (no es barbero de la lista de reservas).</p>
+    
   </section>
 
   <section id="servicios">
     <h2>Servicios y precios</h2>
-    <p class="sub">Precios y duraciones reales de su página de reservas (HeyGoldie, 30 nov 2026). El diseño o greca es de $20 a $50, según el diseño.</p>
+    <p class="sub">Precios de HeyGoldie, 30 nov 2026. Diseño o greca: $20–$50 según el diseño.</p>
     <div class="cards" id="serviceCards"></div>
   </section>
 
@@ -130,14 +130,14 @@
     <div class="card">
       <h3>Curso de Barbería Profesional</h3>
       <p>Aprende desde cero y convierte esta habilidad en ingresos. En Tepic, Nayarit, con Dorado como maestro. Lugares muy limitados, inscripciones abiertas (por confirmar).</p>
-      <p style="margin-top:8px">Ya entregaron diplomas a los alumnos del curso agosto–octubre. Precio y duración del curso: <strong>por confirmar</strong>, sin inventar.</p>
+      <p style="margin-top:8px">Ya entregaron diplomas a los alumnos del curso agosto–octubre. Precio y duración: <strong>por confirmar</strong>.</p>
       <p style="margin-top:12px"><a class="btn wa-link-q" href="https://wa.me/523111364934?text=Hola%2024K%2C%20quiero%20informaci%C3%B3n%20del%20Curso%20de%20Barber%C3%ADa%20Profesional.">Pedir informes por WhatsApp (por confirmar)</a></p>
     </div>
   </section>
 
   <section id="reserva">
     <h2>Reserva tu cita</h2>
-    <p class="sub">Paso 1: elige tu barbero. Paso 2: servicio. Paso 3: día. Paso 4: hora libre <em>para ese barbero</em>. Si un barbero está ocupado a las 10:00, otro sigue libre a las 10:00.</p>
+    <p class="sub">Elige barbero, servicio, día y hora. La hora se aparta por barbero: si uno está ocupado, otro sigue libre.</p>
     <div class="err" id="formError"></div>
     <div class="ok" id="formOk"></div>
     <form class="reserva" id="bookingForm">
@@ -171,12 +171,12 @@
         <input type="tel" id="phone" required maxlength="20" placeholder="311 000 0000">
       </div>
       <button class="btn" type="submit">Apartar mi cita</button>
-      <p class="nota">Al apartar, tu cita queda guardada y aparece en el panel del dueño. El dueño te confirma por WhatsApp al 311-136-4934 (por confirmar como WhatsApp). Si tu cita requiere anticipo, pregunta al dueño — por confirmar.</p>
+      <p class="nota">Tu cita queda apartada. El dueño te confirma por WhatsApp al 311-136-4934 (por confirmar como WhatsApp).</p>
     </form>
     <p style="margin-top:16px">
       <a class="btn-sec" href="https://book.heygoldie.com/24K-Goldn-Barber-Shop">Reservar en Goldie (citas que ya manejan)</a>
     </p>
-    <p class="nota" style="margin-top:8px">Goldie se conserva para las citas que ya manejan ahí. Ojo: las reservas de Goldie NO se sincronizan solas con esta página; el dueño sigue revisando Goldie para las citas viejas.</p>
+    
   </section>
 
 </main>
@@ -185,8 +185,8 @@
   <div class="wrap">
     <p><strong style="color:#d4af37">24K Goldn Barber Shop</strong> — Cam. Viejo a los Metates, Lomas de Cortes, Tepic, Nay.</p>
     <p>Teléfono: <a href="tel:+523111364934">311-136-4934</a> · WhatsApp (por confirmar): <a class="wa-link" href="https://wa.me/523111364934"><span class="wa-number">311-136-4934</span></a> · Instagram: <a href="https://www.instagram.com/24k_goldn_barber_shop/">@24k_goldn_barber_shop</a> · Reservas Goldie: <a href="https://book.heygoldie.com/24K-Goldn-Barber-Shop">book.heygoldie.com/24K-Goldn-Barber-Shop</a></p>
-    <p style="margin-top:8px">Página en modo híbrido (piloto): las citas nuevas van por aquí, las de Goldie se conservan. Precios y horarios de su página de reservas (HeyGoldie, 30 nov 2026). Dirección y teléfono: pie de sus correos del 30 nov 2026. Lo no verificado se marca por confirmar.</p>
-    <p style="margin-top:16px; border:1px solid #333; border-radius:10px; padding:12px; font-size:13px">¿Eres el dueño? Edita tu página por WhatsApp o Telegram — cambia precios, promos y horarios desde tu celular. Propuesta de Conecta X: $3,000 MXN al año (por confirmar). <a href="panel.html">Ir al panel del dueño</a></p>
+    <p style="margin-top:8px">Precios y horarios: HeyGoldie, 30 nov 2026. Dirección y teléfono: correos de la barbería, 30 nov 2026.</p>
+    
   </div>
 </footer>
 
@@ -230,7 +230,7 @@
   B.loadServices().then(renderServices);
 
   // Promo activa, WhatsApp de citas y horarios: los pone el dueño desde
-  // el panel (simulador de WhatsApp) o el bot. Sin promo activa, el héroe
+  // el panel o el bot. Sin promo activa, el héroe
   // no muestra nada: no se inventa ninguna promo.
   var promoBox = document.getElementById('promoBox');
   var hoursTextEl = document.getElementById('hoursText');
@@ -259,7 +259,7 @@
     { url: 'https://www.instagram.com/p/DfAPbJXmxAf/', date: '27 oct 2026', title: 'Entrega de diplomas', text: 'Diplomas a los alumnos del curso agosto–octubre, con Dorado como maestro.' },
     { url: 'https://www.instagram.com/p/Dd-yUW4RJUL/', date: '1 oct 2026', title: '¿Ya andas clean?', text: 'Citas al 311-136-4934 (WhatsApp).' },
     { url: 'https://www.instagram.com/p/DdSJ_A9BZQa/', date: '14 sep 2026', title: 'Horario', text: 'Lun a vie 10am–8pm, sáb 10am–5pm. Reserva por el botón del perfil o al 311-136-49-34.' },
-    { url: 'https://www.instagram.com/p/DZJFtOhNngz/', date: '3 jun 2026', title: 'Taper Fade y Barba', text: 'Reserva al 311 504 67 21 o por HeyGoldie. (Número distinto al de citas en Instagram — por confirmar con el dueño.)' },
+    { url: 'https://www.instagram.com/p/DZJFtOhNngz/', date: '3 jun 2026', title: 'Taper Fade y Barba', text: 'Reserva al 311 504 67 21 o por HeyGoldie.' },
     { url: 'https://www.instagram.com/reel/DU3q5LyERVQ/', date: '17 feb 2026', title: 'Llegaron los Therians a la 24K', text: 'Reel con 125 me gusta: humor en la barbería.' },
     { url: 'https://www.instagram.com/reel/Da1AQthMK3W/', date: '15 jul 2026', title: 'Próximo Curso de Barbería Profesional', text: 'Aprende desde cero. Inscripciones abiertas, lugares muy limitados. Tepic, Nayarit.' }
   ];

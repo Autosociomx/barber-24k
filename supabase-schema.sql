@@ -511,3 +511,213 @@ grant execute on function public.listar_reservas_panel() to anon;
 grant execute on function public.actualizar_precio(text, integer, boolean) to anon;
 grant execute on function public.guardar_ajuste(text, text) to anon;
 grant execute on function public.borrar_ajuste(text) to anon;
+
+-- 9) APROBAR CITAS + CRM (1 dic 2026, voto Miguel "1y3": CRM rutas 1 y 3).
+-- - confirmar_cita: una cita pendiente ('active') pasa a 'confirmed'.
+--   Solo desde 'active'; cancelar ya no la reactiva.
+-- - huecos_ocupados / reservar_cita / cancelar_cita actualizadas: una cita
+--   confirmada sigue bloqueando su hora igual que una pendiente.
+-- - clientes_crm: una fila por teléfono con sus citas (sin cancelar):
+--   nombre, nº de citas, primera y última cita, último servicio, total.
+-- APLICAR: pegar SOLO esta sección 9 en el SQL Editor y ejecutar.
+-- Idempotente (create or replace + grants).
+
+-- 9a) Huecos ocupados: pendientes Y confirmadas bloquean la hora.
+create or replace function public.huecos_ocupados()
+returns table (barber_id text, day date, "time" text, duration_minutes integer)
+language sql
+security definer
+stable
+set search_path = public
+as $$
+  select r.barber_id, r.day, r.time, r.duration_minutes
+  from public.reservations r
+  where r.status in ('active', 'confirmed');
+$$;
+
+-- 9b) Reservar: el solape ahora cuenta pendientes y confirmadas.
+create or replace function public.reservar_cita(
+  p_barber_id text,
+  p_service_id text,
+  p_day date,
+  p_time text,
+  p_name text,
+  p_phone text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_service_name text;
+  v_price integer;
+  v_duration integer;
+  v_barber_name text;
+  v_hours_key text;
+  v_hours_value text;
+  v_blocks jsonb;
+  v_start integer;
+  v_end integer;
+  v_dow integer;
+  v_id uuid;
+begin
+  if p_name is null or length(btrim(p_name)) < 2 or length(p_name) > 80 then
+    raise exception 'Escribe tu nombre.';
+  end if;
+  if p_phone is null or length(regexp_replace(p_phone, '\D', '', 'g')) < 10 then
+    raise exception 'Escribe tu teléfono (10 dígitos) para confirmarte la cita.';
+  end if;
+  if p_day is null or p_day < current_date then
+    raise exception 'Ese día ya pasó.';
+  end if;
+  if p_day > current_date + 30 then
+    raise exception 'Solo se puede reservar hasta 30 días.';
+  end if;
+  if p_time is null or p_time !~ '^\d{2}:\d{2}$' then
+    raise exception 'Hora no válida.';
+  end if;
+  v_start := split_part(p_time, ':', 1)::integer * 60 + split_part(p_time, ':', 2)::integer;
+  if v_start % 15 <> 0 then
+    raise exception 'Hora no válida.';
+  end if;
+
+  select name into v_barber_name from public.barbers where id = p_barber_id and active;
+  if v_barber_name is null then
+    raise exception 'Barbero no válido.';
+  end if;
+
+  select price into v_price from public.service_prices where service_id = p_service_id and active;
+  if not found then
+    raise exception 'Servicio no válido.';
+  end if;
+  v_service_name := case p_service_id
+    when 'corte' then 'Corte de pelo'
+    when 'corte-deluxe' then 'Corte de pelo DELUXE'
+    when 'corte-barba' then 'Corte y barba'
+    when 'corte-barba-deluxe' then 'Corte y barba DELUXE'
+    when 'corte-nino' then 'Corte niño'
+    when 'diseno-greca' then 'Diseño o greca'
+    when 'toalla-caliente' then 'Toalla caliente y masaje'
+    when 'cejas' then 'Alineado de cejas'
+    when 'pigmento' then 'Aplicación de pigmento'
+    else null end;
+  v_duration := case p_service_id
+    when 'corte' then 60
+    when 'corte-deluxe' then 75
+    when 'corte-barba' then 60
+    when 'corte-barba-deluxe' then 90
+    when 'corte-nino' then 60
+    when 'diseno-greca' then 10
+    when 'toalla-caliente' then 5
+    when 'cejas' then 5
+    when 'pigmento' then 5
+    else null end;
+  if v_service_name is null or v_duration is null then
+    raise exception 'Servicio no válido.';
+  end if;
+  v_end := v_start + v_duration;
+
+  v_dow := extract(dow from p_day);
+  v_hours_key := case v_dow when 0 then 'hours_sun' when 6 then 'hours_sat' else 'hours_weekday' end;
+  select value into v_hours_value from public.settings where key = v_hours_key;
+  if v_hours_value is null or v_hours_value = 'closed' then
+    raise exception 'Cerrado ese día.';
+  end if;
+  begin
+    v_blocks := v_hours_value::jsonb;
+  exception when others then
+    raise exception 'Horario no válido.';
+  end;
+  if not exists (
+    select 1 from jsonb_array_elements(v_blocks) b
+    where (split_part(b->>'open', ':', 1)::integer * 60 + split_part(b->>'open', ':', 2)::integer) <= v_start
+      and v_end <= (split_part(b->>'close', ':', 1)::integer * 60 + split_part(b->>'close', ':', 2)::integer)
+  ) then
+    raise exception 'Esa hora no está dentro del horario.';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext(coalesce(p_barber_id, '') || '|' || p_day::text));
+
+  if exists (
+    select 1 from public.reservations r
+    where r.status in ('active', 'confirmed') and r.barber_id = p_barber_id and r.day = p_day
+      and (split_part(r.time, ':', 1)::integer * 60 + split_part(r.time, ':', 2)::integer) < v_end
+      and v_start < (split_part(r.time, ':', 1)::integer * 60 + split_part(r.time, ':', 2)::integer) + coalesce(r.duration_minutes, 60)
+  ) then
+    raise exception 'Esa hora se acaba de ocupar, elige otra.';
+  end if;
+
+  insert into public.reservations
+    (barber_id, barber_name, service, price, duration_minutes, day, time, name, phone, status, source)
+  values
+    (p_barber_id, v_barber_name, v_service_name, v_price, v_duration, p_day, p_time, btrim(p_name), p_phone, 'active', 'pagina-24k')
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+-- 9c) Cancelar: se puede cancelar una cita pendiente o confirmada.
+create or replace function public.cancelar_cita(p_id uuid)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update public.reservations set status = 'cancelled'
+  where id = p_id and status in ('active', 'confirmed');
+$$;
+
+-- 9d) Aprobar: una cita pendiente pasa a confirmada. Solo desde 'active'.
+create or replace function public.confirmar_cita(p_id uuid)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update public.reservations set status = 'confirmed'
+  where id = p_id and status = 'active';
+$$;
+
+-- 9e) Clientes del CRM: una fila por teléfono (solo dígitos), con sus
+-- citas sin cancelar. El nombre y el último servicio son los del
+-- registro más reciente de ese cliente.
+create or replace function public.clientes_crm()
+returns table (phone text, name text, visits bigint, first_day date, last_day date, last_service text, total_spent integer)
+language sql
+security definer
+stable
+set search_path = public
+as $$
+  select
+    regexp_replace(r.phone, '\D', '', 'g') as phone,
+    (array_agg(r.name order by r.created_at desc, r.day desc))[1] as name,
+    count(*) as visits,
+    min(r.day) as first_day,
+    max(r.day) as last_day,
+    (array_agg(r.service order by r.day desc, r.created_at desc))[1] as last_service,
+    coalesce(sum(r.price), 0)::integer as total_spent
+  from public.reservations r
+  where r.status <> 'cancelled' and r.phone is not null
+    and length(regexp_replace(r.phone, '\D', '', 'g')) >= 10
+  group by regexp_replace(r.phone, '\D', '', 'g')
+  order by max(r.day) desc;
+$$;
+
+grant execute on function public.huecos_ocupados() to anon;
+grant execute on function public.reservar_cita(text, text, date, text, text, text) to anon;
+grant execute on function public.cancelar_cita(uuid) to anon;
+grant execute on function public.confirmar_cita(uuid) to anon;
+grant execute on function public.clientes_crm() to anon;
+
+-- 9f) La tabla `reservations` solo permitía status 'active'/'cancelled'
+-- (check de la sección 1, línea 45). Sin este cambio, confirmar_cita
+-- falla con error 23514 (verificado 1 dic 2026 13:10). Se amplía el
+-- check para incluir 'confirmed'. El nombre del constraint suele ser
+-- `reservations_status_check` (nombre automático de Postgres para un
+-- check en línea); si el proyecto lo creó con otro nombre, buscarlo
+-- antes con: select conname from pg_constraint where
+-- conrelid = 'public.reservations'::regclass and
+-- pg_get_constraintdef(oid) like '%status%';
+alter table public.reservations drop constraint if exists reservations_status_check;
+alter table public.reservations add constraint reservations_status_check check (status in ('active', 'confirmed', 'cancelled'));
