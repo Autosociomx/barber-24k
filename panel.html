@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Panel del dueño — 24K Goldn Barber Shop</title>
+<meta name="description" content="Panel privado del dueño de 24K Goldn Barber Shop: reservas por barbero y por día. No compartir en público.">
+<style>
+  :root { --negro:#111; --negro2:#1c1c1c; --dorado:#d4af37; --blanco:#fff; --gris:#999; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:#0f0f0f; color:#fff; line-height:1.5; }
+  .wrap { max-width:960px; margin:0 auto; padding:0 16px; }
+  header { padding:24px 0 8px; }
+  h1 { color:var(--dorado); font-size:26px; }
+  .banner { padding:10px 16px; font-size:14px; text-align:center; }
+  .banner.demo { background:#3a2f00; color:#ffe27a; }
+  .banner.live { background:#0d3b1e; color:#a7f3c7; }
+  .warn { background:#3a1111; border:1px solid #7a2222; border-radius:10px; padding:12px; margin:16px 0; color:#fecaca; font-size:14px; }
+  /* Zona EN VIVO: clientes agendando ahora mismo, como "Escribiendo..." */
+  .live-zone { background:#1c1c1c; border:1px solid var(--dorado); border-radius:12px; padding:14px; margin:16px 0; }
+  .live-zone h2 { color:var(--dorado); font-size:18px; display:flex; align-items:center; gap:8px; }
+  .live-dot { width:12px; height:12px; border-radius:50%; background:var(--dorado); display:inline-block; animation:pulse 1.2s infinite; }
+  @keyframes pulse { 0% { opacity:1; transform:scale(1); } 50% { opacity:.4; transform:scale(.75); } 100% { opacity:1; transform:scale(1); } }
+  .live-item { background:#111; border:1px solid #333; border-radius:10px; padding:10px 12px; margin:10px 0; }
+  .live-item .typing { color:var(--dorado); font-weight:800; }
+  .live-item .dots::after { content:'…'; animation:pulse 1.2s infinite; }
+  /* Bot editor por WhatsApp (simulador en el panel) */
+  .bot-section { background:#1c1c1c; border:1px solid var(--dorado); border-radius:12px; padding:14px; margin:16px 0; }
+  .bot-section h2 { color:var(--dorado); font-size:19px; }
+  .wa-chat { background:#0b141a; border-radius:12px; margin-top:12px; overflow:hidden; border:1px solid #333; }
+  .wa-header { background:#075e54; color:#fff; padding:10px 14px; font-weight:700; }
+  .wa-header small { display:block; font-weight:400; color:#d1f2eb; font-size:12px; }
+  .wa-msgs { padding:12px; display:grid; gap:8px; min-height:140px; max-height:320px; overflow-y:auto; }
+  .wa-msg { max-width:85%; padding:8px 12px; border-radius:10px; font-size:14px; line-height:1.4; }
+  .wa-msg.me { background:#005c4b; color:#fff; justify-self:end; border-bottom-right-radius:2px; }
+  .wa-msg.bot { background:#202c33; color:#e9edef; justify-self:start; border-bottom-left-radius:2px; }
+  .wa-msg .preview { display:block; margin:6px 0; color:#ffe27a; }
+  .wa-msg .time { display:block; font-size:11px; color:#8696a0; text-align:right; margin-top:4px; }
+  .wa-actions { display:flex; gap:8px; margin-top:8px; }
+  .wa-actions button { padding:8px 14px; font-size:14px; }
+  .wa-input-row { display:flex; gap:8px; padding:10px; background:#111b21; }
+  .wa-input-row input { flex:1; }
+  .bot-chips { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+  .bot-chips button { background:#222; color:var(--dorado); border:1px solid var(--dorado); font-weight:400; padding:6px 12px; font-size:13px; }
+  .cmd-list { font-size:14px; margin:8px 0; }
+  .cmd-list li { margin:6px 0 6px 18px; color:#ddd; }
+  .cmd-list code { color:var(--dorado); background:#111; padding:1px 6px; border-radius:6px; }
+  .price-table { width:100%; border-collapse:collapse; margin-top:10px; font-size:14px; }
+  .price-table th, .price-table td { padding:8px; border-bottom:1px solid #333; text-align:left; }
+  .price-table input[type=number] { width:100px; }
+  .editor-grid { display:grid; gap:12px; margin-top:12px; }
+  .editor-grid label { font-weight:700; font-size:13px; display:block; margin-bottom:4px; }
+  .hours-row { display:flex; flex-wrap:wrap; gap:10px; }
+  .hours-row > div { flex:1 1 120px; }
+  .hours-row input { width:100%; }
+  .filters { display:flex; flex-wrap:wrap; gap:12px; margin:16px 0; align-items:end; }
+  .filters label { font-weight:700; font-size:13px; display:block; margin-bottom:4px; }
+  select, input { padding:10px; border-radius:8px; border:1px solid #444; background:#111; color:#fff; font-size:15px; }
+  button { background:var(--dorado); color:#111; font-weight:700; padding:10px 16px; border-radius:8px; border:0; cursor:pointer; }
+  button.ghost { background:#222; color:#fff; border:1px solid #444; }
+  button.danger { background:#7a2222; color:#fff; }
+  .counts { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 16px; }
+  .count { background:#1c1c1c; border:1px solid #333; border-radius:999px; padding:6px 12px; font-size:13px; }
+  .group { margin:20px 0; }
+  .group h2 { color:var(--dorado); font-size:19px; border-bottom:1px solid #333; padding-bottom:6px; }
+  .res { background:#1c1c1c; border:1px solid #333; border-radius:10px; padding:12px; margin:10px 0; display:flex; justify-content:space-between; gap:12px; align-items:start; flex-wrap:wrap; }
+  .res .hora { font-size:20px; font-weight:800; color:var(--dorado); }
+  .res.cancelled { opacity:.5; }
+  .res.cancelled .hora { text-decoration:line-through; }
+  .nota { font-size:13px; color:var(--gris); }
+  footer { padding:24px 0 40px; color:var(--gris); font-size:13px; }
+</style>
+</head>
+<body>
+<div id="dbBanner" class="banner demo">Base por conectar — modo demo local.</div>
+<div class="wrap">
+  <header>
+    <h1>Panel del dueño — 24K Goldn Barber Shop</h1>
+    <p class="nota">Link aparte, solo para el dueño. NO está enlazado desde la página del cliente. No lo compartas en público.</p>
+  </header>
+
+  <div class="warn">
+    <strong>ADVERTENCIA REAL: este panel NO tiene clave.</strong> Quien tenga este enlace ve las
+    citas con nombre y teléfono, puede cancelarlas y puede cambiar precios, promo y horarios.
+    Pásalo SOLO a Dorado por WhatsApp privado, nunca en público ni en grupos.
+    La clave del panel y la autenticación del dueño están pendientes: esto es un piloto
+    en revisión, no el sistema final. Las reservas de Goldie NO aparecen aquí: Goldie es
+    otro sistema, el dueño sigue revisándolo aparte.
+  </div>
+
+  <div class="live-zone" id="liveZone">
+    <h2>EN VIVO AHORA <span class="live-dot" aria-hidden="true"></span></h2>
+    <div id="liveList"><p class="nota">Nadie agendando ahora mismo.</p></div>
+    <p class="nota" id="liveNote">Cuando un cliente esté en la página eligiendo barbero, servicio, día y hora, aparece aquí en vivo como “Agendando...”. Al confirmar, su aviso desaparece y la cita aparece abajo como reserva normal. Si deja de moverle, el aviso desaparece solo a los 30 segundos.</p>
+  </div>
+
+  <section class="bot-section" id="botEditor">
+    <h2>Editar por WhatsApp (bot) — Dorado</h2>
+    <p class="nota" style="margin-top:6px"><strong style="color:#ffe27a">SIMULADOR:</strong> esto todavía NO es el bot real de WhatsApp. Aquí pruebas los mismos mensajes que le mandarías al bot; lo que confirmes aquí SÍ cambia la página y la base. El bot real de WhatsApp necesita el número Business del dueño + verificación de Meta + webhook (ver BOT-COMANDOS.md). El bot real de Telegram va aparte (BOT-TELEGRAM.md).</p>
+
+    <div class="wa-chat">
+      <div class="wa-header">Bot 24K · Editor de la página<small>Simulador — escribe como por WhatsApp, revisa la vista previa y confirma</small></div>
+      <div class="wa-msgs" id="botMessages"></div>
+      <div class="wa-input-row">
+        <input type="text" id="botInput" maxlength="200" placeholder='Escribe como por WhatsApp, por ejemplo: Corte $200' autocomplete="off">
+        <button type="button" id="botSend">Enviar</button>
+      </div>
+    </div>
+    <div class="bot-chips" id="botExamples"></div>
+
+    <details style="margin-top:8px">
+      <summary style="cursor:pointer; color:var(--dorado); font-weight:700">Comandos del bot (qué puedes pedirle)</summary>
+      <ul class="cmd-list">
+        <li><code>Corte $200</code> — cambia el precio de un servicio. También: <code>Corte DELUXE $300</code>, <code>Corte y barba $250</code>, <code>Corte niño $150</code>, <code>Cejas $50</code>.</li>
+        <li><code>Promo: 2x1 en corte los martes</code> — pone una promo, que se ve en el héroe de la página del cliente.</li>
+        <li><code>Quita la promo</code> — quita la promo activa.</li>
+        <li><code>Horario sábado hasta las 6</code> — cambia a qué hora cierra ese día. También: <code>Horario lunes a viernes abre a las 9</code>.</li>
+        <li><code>Desactiva corte niño</code> / <code>Activa corte niño</code> — quita o vuelve a poner un servicio en la página.</li>
+        <li><code>WhatsApp 311 123 4567</code> — cambia el WhatsApp de citas de la página.</li>
+      </ul>
+      <p class="nota">El bot siempre responde con la vista previa del cambio y los botones Confirmar / Cancelar. Nada cambia sin que confirmes. La lista completa está en BOT-COMANDOS.md.</p>
+    </details>
+
+    <h3 style="color:var(--dorado); margin-top:20px; font-size:17px">Editor directo (respaldo, sin chat)</h3>
+    <p class="nota">Lo mismo que hace el bot, directo en el panel. Los cambios se guardan en la base y se ven en la página del cliente.</p>
+    <table class="price-table" id="priceTable">
+      <thead><tr><th>Servicio</th><th>Precio (MXN)</th><th>Activo</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p style="margin-top:10px"><button type="button" id="btnSavePrices">Guardar precios</button>
+    <button type="button" class="ghost" id="btnResetPrices">Restablecer precios originales</button></p>
+    <p class="nota" id="priceNote"></p>
+
+    <div class="editor-grid">
+      <div>
+        <label for="promoText">Promo (se ve en el héroe de la página del cliente)</label>
+        <input type="text" id="promoText" maxlength="120" placeholder="Ejemplo: 2x1 en corte los martes">
+      </div>
+      <div>
+        <label><input type="checkbox" id="promoActive" style="width:auto"> Promo activa</label>
+      </div>
+      <div><button type="button" id="btnSavePromo">Guardar promo</button>
+      <button type="button" class="ghost" id="btnClearPromo">Quitar promo</button></div>
+      <div>
+        <label for="waInput">Teléfono de citas (10 dígitos)</label>
+        <input type="tel" id="waInput" maxlength="20" placeholder="311 136 4934">
+      </div>
+      <div><button type="button" id="btnSaveWa">Guardar WhatsApp</button></div>
+      <div>
+        <label>Horarios (el cliente solo puede reservar dentro de estos bloques)</label>
+        <div class="hours-row">
+          <div><label for="hWdOpen1">Lun–Vie mañana abre</label><input type="time" id="hWdOpen1" value="10:00"></div>
+          <div><label for="hWdClose1">Lun–Vie mañana cierra</label><input type="time" id="hWdClose1" value="14:00"></div>
+          <div><label for="hWdOpen2">Lun–Vie tarde abre</label><input type="time" id="hWdOpen2" value="16:00"></div>
+          <div><label for="hWdClose2">Lun–Vie tarde cierra</label><input type="time" id="hWdClose2" value="20:00"></div>
+          <div><label for="hSatOpen">Sábado abre</label><input type="time" id="hSatOpen" value="10:00"></div>
+          <div><label for="hSatClose">Sábado cierra</label><input type="time" id="hSatClose" value="17:00"></div>
+        </div>
+        <p class="nota">Domingo: cerrado. Para abrir el domingo, escríbelo al bot con día y horas.</p>
+      </div>
+      <div><button type="button" id="btnSaveHours">Guardar horarios</button></div>
+      <p class="nota" id="editorNote"></p>
+    </div>
+  </section>
+
+  <div class="filters">
+    <div>
+      <label for="fBarber">Barbero</label>
+      <select id="fBarber"><option value="">Todos los barberos</option></select>
+    </div>
+    <div>
+      <label for="fDay">Día</label>
+      <input type="date" id="fDay">
+    </div>
+    <div>
+      <label>&nbsp;</label>
+      <button type="button" id="btnHoy">Hoy</button>
+      <button type="button" class="ghost" id="btnTodos">Ver todos</button>
+      <button type="button" class="ghost" id="btnRefresh">Actualizar</button>
+    </div>
+  </div>
+
+  <div class="counts" id="counts"></div>
+  <div id="list"><p class="nota">Cargando reservas…</p></div>
+
+  <footer>
+    <p>Teléfono: 311-136-4934 (WhatsApp por confirmar) · Instagram @24k_goldn_barber_shop · Goldie: book.heygoldie.com/24K-Goldn-Barber-Shop</p>
+    <p style="margin-top:6px">Las horas se bloquean POR BARBERO: si el Barbero 1 está ocupado a las 10:00, el Barbero 2 sigue libre a las 10:00. Cancelar una cita libera esa hora para ese barbero.</p>
+  </footer>
+</div>
+
+<!-- Sin <script> de Supabase por CDN aquí: db.js lo carga solo si hay config puesta. -->
+<script src="supabase-config.js"></script>
+<script src="db.js"></script>
+<script>
+(function () {
+  var B = window.Barber24K;
+  var banner = document.getElementById('dbBanner');
+  B.initDb().then(function () {
+    var st = B.dbStatusText();
+    banner.textContent = st.text;
+    banner.className = 'banner ' + (st.mode === 'supabase' ? 'live' : 'demo');
+  });
+
+  var fBarber = document.getElementById('fBarber');
+  var fDay = document.getElementById('fDay');
+  var listEl = document.getElementById('list');
+  var countsEl = document.getElementById('counts');
+  var all = [];
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function fechaLarga(day) {
+    return new Date(day + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  function render() {
+    var bf = fBarber.value, df = fDay.value;
+    var filtered = all.filter(function (r) {
+      if (bf && r.barber_id !== bf) return false;
+      if (df && r.day !== df) return false;
+      return true;
+    });
+    var activas = filtered.filter(function (r) { return !r.status || r.status === 'active'; });
+    // Conteo por barbero (activas, todos los días del filtro de fecha)
+    var byBarber = {};
+    all.filter(function (r) { return (!df || r.day === df) && (!r.status || r.status === 'active'); })
+      .forEach(function (r) { var k = r.barber_name || r.barber_id || 'Sin barbero'; byBarber[k] = (byBarber[k] || 0) + 1; });
+    countsEl.innerHTML = '';
+    Object.keys(byBarber).sort().forEach(function (k) {
+      var s = document.createElement('span');
+      s.className = 'count'; s.textContent = k + ': ' + byBarber[k] + ' cita(s) activas';
+      countsEl.appendChild(s);
+    });
+    if (!filtered.length) {
+      listEl.innerHTML = '<p class="nota">No hay reservas para ese filtro. Empieza vacío, sin nada inventado.</p>';
+      return;
+    }
+    // Agrupar por barbero y por día
+    var groups = {};
+    filtered.forEach(function (r) {
+      var key = (r.barber_name || r.barber_id || 'Sin barbero') + ' — ' + r.day;
+      (groups[key] = groups[key] || []).push(r);
+    });
+    listEl.innerHTML = '';
+    Object.keys(groups).sort().forEach(function (key) {
+      var g = document.createElement('div');
+      g.className = 'group';
+      var h = document.createElement('h2');
+      var parts = key.split(' — ');
+      h.textContent = parts[0] + ' · ' + fechaLarga(parts[1]);
+      g.appendChild(h);
+      groups[key].sort(function (a, b) { return a.time < b.time ? -1 : 1; }).forEach(function (r) {
+        var d = document.createElement('div');
+        d.className = 'res' + ((r.status && r.status !== 'active') ? ' cancelled' : '');
+        var cancelled = r.status && r.status !== 'active';
+        d.innerHTML = '<div><div class="hora"></div><div><strong></strong> · <span class="svc"></span><br>' +
+          '<span class="nota"></span></div></div>';
+        d.querySelector('.hora').textContent = r.time + (cancelled ? ' · Cancelada' : '');
+        d.querySelector('strong').textContent = r.name || '';
+        d.querySelector('.svc').textContent = (r.service || '') + ' · ' + B.formatPrice(r.price) + ' · ' + (r.duration_minutes || '') + ' min';
+        d.querySelector('.nota').textContent = 'Tel: ' + (r.phone || '—') + ' · Fuente: ' + (r.source || 'pagina-24k') + ' · ' + (r.created_at || '');
+        if (!cancelled) {
+          var btn = document.createElement('button');
+          btn.className = 'danger'; btn.textContent = 'Cancelar';
+          btn.onclick = function () {
+            if (!confirm('¿Cancelar la cita de ' + (r.name || '') + ' a las ' + r.time + ' con ' + (r.barber_name || '') + '?')) return;
+            B.cancelReservation(r.id).then(refresh);
+          };
+          d.appendChild(btn);
+        }
+        g.appendChild(d);
+      });
+      listEl.appendChild(g);
+    });
+  }
+
+  function refresh() {
+    return B.loadReservations().then(function (list) { all = list || []; render(); })
+      .catch(function (e) { listEl.innerHTML = '<p class="nota">No se pudieron cargar las reservas: ' + esc(e.message) + '</p>'; });
+  }
+
+  B.loadBarbers().then(function (barbers) {
+    barbers.forEach(function (b) {
+      var o = document.createElement('option');
+      o.value = b.id; o.textContent = b.name;
+      fBarber.appendChild(o);
+    });
+  });
+  fBarber.addEventListener('change', render);
+  fDay.addEventListener('change', render);
+  document.getElementById('btnHoy').onclick = function () { fDay.value = new Date().toISOString().slice(0, 10); render(); };
+  document.getElementById('btnTodos').onclick = function () { fDay.value = ''; fBarber.value = ''; render(); };
+  document.getElementById('btnRefresh').onclick = refresh;
+  // ---- Zona EN VIVO "Agendando..." ----
+  var liveListEl = document.getElementById('liveList');
+  var liveNoteEl = document.getElementById('liveNote');
+  function renderActivity(list) {
+    if (!list || !list.length) {
+      liveListEl.innerHTML = '<p class="nota">Nadie agendando ahora mismo.</p>';
+      return;
+    }
+    liveListEl.innerHTML = '';
+    list.forEach(function (a) {
+      var d = document.createElement('div');
+      d.className = 'live-item';
+      var partes = [];
+      if (a.barber_name) partes.push('con ' + a.barber_name);
+      if (a.service) partes.push(a.service);
+      if (a.day) {
+        var f = fechaLarga(a.day);
+        partes.push(f + (a.time ? ' a las ' + a.time : ''));
+      } else if (a.time) {
+        partes.push('a las ' + a.time);
+      }
+      var quien = a.client_name ? ' · ' + a.client_name : ' · cliente sin nombre todavía';
+      d.innerHTML = '<div><span class="typing">Agendando<span class="dots"></span></span>' + esc(quien) + '</div>' +
+        '<div>' + esc(partes.join(' · ') || 'eligiendo barbero…') + '</div>';
+      liveListEl.appendChild(d);
+    });
+  }
+  function refreshActivity() {
+    return B.loadActivity().then(renderActivity)
+      .catch(function () { /* sin actividad no se rompe el panel */ });
+  }
+  fDay.value = new Date().toISOString().slice(0, 10);
+  refresh();
+  refreshActivity();
+  B.initDb().then(function () {
+    if (B.dbMode() === 'demo') {
+      liveNoteEl.textContent = 'Modo demo local: el aviso “Agendando...” solo se ve entre pestañas de este mismo navegador. Para verlo entre teléfonos distintos (cliente en su celular, dueño en el panel), conecta Supabase en supabase-config.js.';
+    } else {
+      liveNoteEl.textContent = 'En vivo entre teléfonos: lo que un cliente elige en su celular aparece aquí al instante. Al confirmar, su aviso desaparece y la cita aparece abajo como reserva normal.';
+    }
+  });
+  B.subscribeReservations(function () { refresh(); });
+  B.subscribeActivity(function () { refreshActivity(); });
+  setInterval(refresh, 15000);
+  setInterval(refreshActivity, 5000);
+
+  // ---- Bot editor por WhatsApp (SIMULADOR) ----
+  // El dueño escribe como por WhatsApp; el bot responde con la vista previa
+  // y los botones Confirmar / Cancelar. Nada cambia sin confirmar.
+  // Esto NO es el bot real de WhatsApp (ver BOT-COMANDOS.md).
+  var botMsgs = document.getElementById('botMessages');
+  var botInput = document.getElementById('botInput');
+  var pendingAction = null;
+
+  function botTime() {
+    var d = new Date();
+    return (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+  }
+  function addBotMsg(text, who) {
+    var m = document.createElement('div');
+    m.className = 'wa-msg ' + who;
+    var t = document.createElement('span');
+    t.textContent = text;
+    m.appendChild(t);
+    var tm = document.createElement('span');
+    tm.className = 'time'; tm.textContent = botTime();
+    m.appendChild(tm);
+    botMsgs.appendChild(m);
+    botMsgs.scrollTop = botMsgs.scrollHeight;
+  }
+  function addBotPreview(action) {
+    var m = document.createElement('div');
+    m.className = 'wa-msg bot';
+    var p = document.createElement('span');
+    p.className = 'preview'; p.textContent = action.preview;
+    m.appendChild(p);
+    var tm = document.createElement('span');
+    tm.className = 'time'; tm.textContent = botTime();
+    m.appendChild(tm);
+    var row = document.createElement('div');
+    row.className = 'wa-actions';
+    var ok = document.createElement('button');
+    ok.type = 'button'; ok.textContent = 'Confirmar';
+    ok.onclick = function () {
+      row.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+      var act = pendingAction; pendingAction = null;
+      B.applyBotAction(act).then(function (msg) {
+        addBotMsg(msg, 'bot');
+        refreshEditor();
+      }).catch(function (e) { addBotMsg('No se pudo aplicar el cambio: ' + e.message, 'bot'); });
+    };
+    var no = document.createElement('button');
+    no.type = 'button'; no.className = 'ghost'; no.textContent = 'Cancelar';
+    no.onclick = function () {
+      pendingAction = null;
+      row.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+      addBotMsg('Cancelado, no cambió nada.', 'bot');
+    };
+    row.appendChild(ok); row.appendChild(no);
+    m.appendChild(row);
+    botMsgs.appendChild(m);
+    botMsgs.scrollTop = botMsgs.scrollHeight;
+  }
+  function botSend() {
+    var text = botInput.value.trim();
+    if (!text) return;
+    addBotMsg(text, 'me');
+    botInput.value = '';
+    var action = B.parseBotCommand(text);
+    if (action.type === 'unknown') { addBotMsg(action.preview, 'bot'); return; }
+    pendingAction = action;
+    addBotPreview(action);
+  }
+  document.getElementById('botSend').onclick = botSend;
+  botInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') botSend(); });
+
+  var BOT_EXAMPLES = ['Corte $200', 'Promo: 2x1 en corte los martes', 'Horario sábado hasta las 6', 'Desactiva corte niño', 'WhatsApp 311 123 4567', 'Quita la promo'];
+  var exWrap = document.getElementById('botExamples');
+  BOT_EXAMPLES.forEach(function (ex) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = ex;
+    b.onclick = function () { botInput.value = ex; botInput.focus(); };
+    exWrap.appendChild(b);
+  });
+  addBotMsg('Hola Dorado, soy el bot editor de tu página. Escríbeme el cambio como por WhatsApp y te muestro la vista previa antes de aplicarlo. Por ejemplo: "Corte $200". (Esto es un simulador dentro del panel: el bot real de WhatsApp todavía no está conectado.)', 'bot');
+
+  // ---- Editor directo de precios, promo, WhatsApp y horarios ----
+  var priceTbody = document.querySelector('#priceTable tbody');
+  var priceNote = document.getElementById('priceNote');
+  var editorNote = document.getElementById('editorNote');
+  function renderPriceTable(list) {
+    priceTbody.innerHTML = '';
+    list.forEach(function (s) {
+      var tr = document.createElement('tr');
+      var tdName = document.createElement('td'); tdName.textContent = s.name;
+      var tdPrice = document.createElement('td');
+      var inp = document.createElement('input');
+      inp.type = 'number'; inp.min = '10'; inp.max = '2000'; inp.step = '1';
+      inp.dataset.serviceId = s.id;
+      inp.value = s.price == null ? '' : s.price;
+      inp.placeholder = s.id === 'diseno-greca' ? '$20–$50' : '';
+      tdPrice.appendChild(inp);
+      if (s.id === 'diseno-greca') {
+        var sm = document.createElement('span');
+        sm.className = 'nota'; sm.textContent = ' rango $20–$50 si se deja vacío';
+        tdPrice.appendChild(sm);
+      }
+      var tdAct = document.createElement('td');
+      var chk = document.createElement('input');
+      chk.type = 'checkbox'; chk.dataset.serviceId = s.id; chk.checked = s.active !== false;
+      tdAct.appendChild(chk);
+      tr.appendChild(tdName); tr.appendChild(tdPrice); tr.appendChild(tdAct);
+      priceTbody.appendChild(tr);
+    });
+  }
+  function refreshEditor() {
+    B.loadServices().then(renderPriceTable).catch(function () {});
+    B.loadSettings().then(function (s) {
+      document.getElementById('promoText').value = s.promo_text || '';
+      document.getElementById('promoActive').checked = String(s.promo_active) === 'true';
+      document.getElementById('waInput').value = s.whatsapp_citas || '';
+      try {
+        var wd = JSON.parse(s.hours_weekday || '[]');
+        if (wd[0]) { document.getElementById('hWdOpen1').value = wd[0].open; document.getElementById('hWdClose1').value = wd[0].close; }
+        if (wd[1]) { document.getElementById('hWdOpen2').value = wd[1].open; document.getElementById('hWdClose2').value = wd[1].close; }
+        var sat = JSON.parse(s.hours_sat || '[]');
+        if (sat[0]) { document.getElementById('hSatOpen').value = sat[0].open; document.getElementById('hSatClose').value = sat[0].close; }
+      } catch (e) {}
+    }).catch(function () {});
+  }
+  document.getElementById('btnSavePrices').onclick = function () {
+    var jobs = [];
+    var bad = null;
+    priceTbody.querySelectorAll('input[type=number]').forEach(function (inp) {
+      var id = inp.dataset.serviceId;
+      var chk = priceTbody.querySelector('input[type=checkbox][data-service-id="' + id + '"]');
+      var price = inp.value === '' ? null : parseInt(inp.value, 10);
+      if (price !== null && (isNaN(price) || price < 10 || price > 2000)) { bad = id; return; }
+      jobs.push(B.saveServicePrice(id, price, chk ? chk.checked : true));
+    });
+    if (bad) { priceNote.textContent = 'Revisa el precio de ' + bad + ': debe ser de $10 a $2,000.'; return; }
+    Promise.all(jobs).then(function () {
+      priceNote.textContent = 'Precios guardados. Ya se ven así en la página del cliente.';
+      refreshEditor();
+    }).catch(function (e) { priceNote.textContent = 'No se pudieron guardar: ' + e.message; });
+  };
+  document.getElementById('btnResetPrices').onclick = function () {
+    if (!confirm('¿Volver a los precios originales de HeyGoldie?')) return;
+    Promise.all(B.SERVICES.map(function (s) { return B.saveServicePrice(s.id, s.price, true); }))
+      .then(function () { priceNote.textContent = 'Precios originales restablecidos.'; refreshEditor(); });
+  };
+  document.getElementById('btnSavePromo').onclick = function () {
+    var t = document.getElementById('promoText').value.trim();
+    var on = document.getElementById('promoActive').checked;
+    B.saveSetting('promo_text', t).then(function () { return B.saveSetting('promo_active', on ? 'true' : 'false'); })
+      .then(function () {
+        editorNote.textContent = (on && t) ? ('Promo guardada y activa: «' + t + '».') : 'Promo guardada (sin activar o sin texto: no se muestra).';
+        refreshEditor();
+      })
+      .catch(function (e) { editorNote.textContent = 'No se pudo guardar la promo: ' + e.message; });
+  };
+  document.getElementById('btnClearPromo').onclick = function () {
+    B.saveSetting('promo_active', 'false').then(function () { editorNote.textContent = 'Promo quitada.'; refreshEditor(); });
+  };
+  document.getElementById('btnSaveWa').onclick = function () {
+    var digits = document.getElementById('waInput').value.replace(/\D/g, '');
+    if (digits.length >= 12) digits = digits.slice(-10);
+    if (digits.length !== 10) { editorNote.textContent = 'Ese número no tiene 10 dígitos. Escríbelo completo, por ejemplo: 311 136 4934.'; return; }
+    B.saveSetting('whatsapp_citas', digits).then(function () {
+      editorNote.textContent = 'WhatsApp de citas guardado: ' + B.getWhatsApp().display + '.';
+      refreshEditor();
+    });
+  };
+  document.getElementById('btnSaveHours').onclick = function () {
+    function v(id) { return document.getElementById(id).value; }
+    var wd = [{ open: v('hWdOpen1'), close: v('hWdClose1') }, { open: v('hWdOpen2'), close: v('hWdClose2') }];
+    var sat = [{ open: v('hSatOpen'), close: v('hSatClose') }];
+    function ok(blocks) { return blocks.every(function (b) { return b.open && b.close && b.close > b.open; }); }
+    if (!ok(wd) || !ok(sat)) { editorNote.textContent = 'Revisa los horarios: en cada bloque el cierre debe ser después de la apertura.'; return; }
+    B.saveSetting('hours_weekday', JSON.stringify(wd)).then(function () { return B.saveSetting('hours_sat', JSON.stringify(sat)); })
+      .then(function () { editorNote.textContent = 'Horarios guardados: ' + B.getHoursText() + '.'; refreshEditor(); })
+      .catch(function (e) { editorNote.textContent = 'No se pudieron guardar los horarios: ' + e.message; });
+  };
+  refreshEditor();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>24K Goldn Barber Shop — Agenda tu cita | Tepic</title>
+<meta name="description" content="24K Goldn Barber Shop en Tepic: cortes, barba, diseños y cursos de barbería. Elige tu barbero, día y hora, y agenda tu cita en línea. Cam. Viejo a los Metates, Lomas de Cortes.">
+<meta property="og:title" content="24K Goldn Barber Shop — Agenda tu cita">
+<meta property="og:description" content="Elige tu barbero, tu servicio, día y hora. Tepic, Nayarit.">
+<!-- og:image con URL ABSOLUTA: al desplegar, sustituir __DOMINIO__ por el
+     dominio final (p. ej. https://barber-24k.vercel.app). Con ruta relativa
+     la miniatura de WhatsApp puede no salir (Sesión 27, Qwen). -->
+<meta property="og:image" content="https://__DOMINIO__/assets/fachada-24k.jpg">
+<style>
+  :root { --negro:#111; --negro2:#1c1c1c; --dorado:#d4af37; --dorado2:#b8912a; --blanco:#fff; --gris:#999; --fondo:#0f0f0f; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--fondo); color:var(--blanco); line-height:1.5; }
+  a { color:var(--dorado); }
+  .wrap { max-width:960px; margin:0 auto; padding:0 16px; }
+  header.hero { position:relative; }
+  header.hero img { width:100%; display:block; max-height:520px; object-fit:cover; }
+  .hero-text { position:absolute; left:0; right:0; bottom:0; padding:28px 16px 20px; background:linear-gradient(transparent, rgba(0,0,0,.92)); }
+  .hero-text h1 { font-size:clamp(28px,6vw,52px); color:var(--dorado); letter-spacing:1px; line-height:1.05; }
+  .hero-text p { color:#eee; max-width:640px; }
+  .btn { display:inline-block; background:var(--dorado); color:#111; font-weight:700; padding:14px 22px; border-radius:10px; text-decoration:none; border:0; cursor:pointer; font-size:17px; }
+  .btn:hover { background:#e6c34d; }
+  .btn-sec { display:inline-block; background:transparent; color:var(--dorado); border:2px solid var(--dorado); font-weight:700; padding:12px 18px; border-radius:10px; text-decoration:none; }
+  .btn-wa { background:#25d366; color:#062b16; }
+  .promo-box { display:none; margin-top:12px; background:rgba(212,175,55,.15); border:1px solid var(--dorado); color:#ffe27a; border-radius:10px; padding:10px 14px; font-weight:700; max-width:640px; }
+  .banner { padding:10px 16px; font-size:14px; text-align:center; }
+  .banner.demo { background:#3a2f00; color:#ffe27a; }
+  .banner.live { background:#0d3b1e; color:#a7f3c7; }
+  section { padding:28px 0; }
+  h2 { color:var(--dorado); font-size:24px; margin-bottom:6px; }
+  .sub { color:var(--gris); margin-bottom:16px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px; }
+  .card { background:var(--negro2); border:1px solid #333; border-radius:12px; padding:16px; }
+  .card h3 { font-size:18px; }
+  .card .precio { color:var(--dorado); font-weight:800; font-size:20px; margin-top:6px; }
+  .card .dur { color:var(--gris); font-size:13px; }
+  .card p { color:#ddd; font-size:14px; margin-top:6px; }
+  /* Galería deslizable */
+  .gal { display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:8px; -webkit-overflow-scrolling:touch; }
+  .gal::-webkit-scrollbar { height:8px; }
+  .gal::-webkit-scrollbar-thumb { background:#444; border-radius:4px; }
+  .gal-item { flex:0 0 78%; max-width:340px; scroll-snap-align:start; background:var(--negro2); border:1px solid #333; border-radius:12px; padding:16px; text-decoration:none; color:#fff; }
+  .gal-item h3 { color:var(--dorado); font-size:16px; }
+  .gal-item p { color:#ddd; font-size:14px; margin:8px 0; }
+  .gal-item span { color:var(--gris); font-size:13px; }
+  .gal-nav { margin-top:10px; display:flex; gap:10px; }
+  .gal-nav button { background:#222; color:#fff; border:1px solid #444; border-radius:8px; padding:8px 14px; cursor:pointer; font-size:16px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .chip { border:1px solid var(--dorado); color:var(--dorado); border-radius:999px; padding:6px 12px; font-size:13px; }
+  /* Barberos como avatares: foto en miniatura, nombre abajo, tap para elegir */
+  .barber-grid { display:flex; gap:12px; overflow-x:auto; padding:6px 2px 10px; -webkit-overflow-scrolling:touch; }
+  .barber-btn { flex:0 0 auto; width:96px; background:transparent; border:0; cursor:pointer; padding:0; text-align:center; }
+  .barber-btn img, .barber-btn .avatar-fallback { width:84px; height:84px; border-radius:50%; object-fit:cover; display:block; margin:0 auto; border:3px solid #444; background:#222; }
+  .barber-btn .avatar-fallback { display:flex; align-items:center; justify-content:center; font-size:32px; font-weight:800; color:var(--dorado); }
+  .barber-btn span { display:block; margin-top:6px; font-size:14px; font-weight:700; color:#fff; line-height:1.2; }
+  .barber-btn small { display:block; font-size:11px; color:var(--gris); font-weight:400; }
+  .barber-btn.selected img, .barber-btn.selected .avatar-fallback { border-color:var(--dorado); box-shadow:0 0 0 3px rgba(212,175,55,.35); }
+  .barber-btn.selected span { color:var(--dorado); }
+  form.reserva { background:var(--negro2); border:1px solid #333; border-radius:12px; padding:18px; display:grid; gap:12px; }
+  label { font-weight:700; font-size:14px; display:block; margin-bottom:4px; }
+  label .paso { color:var(--dorado); }
+  select, input { width:100%; padding:12px; border-radius:8px; border:1px solid #444; background:#111; color:#fff; font-size:16px; }
+  select:disabled, input:disabled { opacity:.45; }
+  .nota { font-size:13px; color:var(--gris); }
+  .ok { background:#0d3b1e; border:1px solid #1d6b38; border-radius:10px; padding:14px; display:none; }
+  .ok h3 { color:#a7f3c7; }
+  .err { background:#4a1111; border:1px solid #7a2222; border-radius:10px; padding:12px; display:none; color:#fecaca; }
+  footer { padding:28px 0 40px; color:var(--gris); font-size:14px; border-top:1px solid #222; }
+  footer a { color:var(--dorado); }
+  @media (max-width:600px) { .gal-item { flex-basis:86%; } }
+</style>
+</head>
+<body>
+
+<div id="dbBanner" class="banner demo">Base por conectar — modo demo local.</div>
+
+<header class="hero">
+  <img src="assets/fachada-24k.jpg" alt="Fachada de 24K Goldn Barber Shop, negra con letras doradas Barber Shop 24K, en Tepic">
+  <div class="hero-text wrap">
+    <h1>24K Goldn Barber Shop</h1>
+    <p>Barbería en Tepic. Elige tu barbero, tu corte, tu día y tu hora. Sin vueltas: aparta tu cita en línea.</p>
+    <div id="promoBox" class="promo-box"></div>
+    <p style="margin-top:12px"><a class="btn" href="#reserva">Agenda tu cita</a></p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section>
+    <h2>¿Dónde y cuándo?</h2>
+    <p class="sub" id="hoursText">Cam. Viejo a los Metates, Lomas de Cortes, Tepic, Nay. · Lun–Vie 10:00–14:00 y 16:00–20:00 · Sáb 10:00–17:00 · Dom cerrado</p>
+    <p>
+      <a class="btn btn-wa wa-link" href="https://wa.me/523111364934">WhatsApp <span class="wa-number">311-136-4934</span> <span style="font-size:13px">(por confirmar)</span></a>
+      <a class="btn-sec" href="https://www.instagram.com/24k_goldn_barber_shop/">Instagram @24k_goldn_barber_shop</a>
+    </p>
+    <p style="margin-top:10px">Teléfono: <a href="tel:+523111364934">311-136-4934</a> · El número es teléfono confirmado; como WhatsApp para citas sigue por confirmar con el dueño.</p>
+    <p class="nota" style="margin-top:10px">Nombre real del negocio: 24K Goldn Barber Shop. El perfil de Instagram es de Dorado, el dueño (no es barbero de la lista de reservas).</p>
+  </section>
+
+  <section id="servicios">
+    <h2>Servicios y precios</h2>
+    <p class="sub">Precios y duraciones reales de su página de reservas (HeyGoldie, 30 nov 2026). El diseño o greca es de $20 a $50, según el diseño.</p>
+    <div class="cards" id="serviceCards"></div>
+  </section>
+
+  <section id="galeria">
+    <h2>Galería — de su Instagram</h2>
+    <p class="sub">Desliza a la izquierda y a la derecha. Cada tarjeta abre la publicación real en Instagram.</p>
+    <div class="gal" id="galeriaLista"></div>
+    <div class="gal-nav">
+      <button type="button" id="galPrev" aria-label="Anterior">← Anterior</button>
+      <button type="button" id="galNext" aria-label="Siguiente">Siguiente →</button>
+    </div>
+    <div class="chips">
+      <span class="chip">Taper Fade</span><span class="chip">Burst Fade</span><span class="chip">Low Fade</span>
+      <span class="chip">Mid Fade</span><span class="chip">High Fade</span><span class="chip">Mullet Fade</span>
+      <span class="chip">Clásico en capas</span><span class="chip">Barba</span><span class="chip">Diseño / greca</span>
+    </div>
+  </section>
+
+  <section id="cursos">
+    <h2>Cursos de barbería</h2>
+    <div class="card">
+      <h3>Curso de Barbería Profesional</h3>
+      <p>Aprende desde cero y convierte esta habilidad en ingresos. En Tepic, Nayarit, con Dorado como maestro. Lugares muy limitados, inscripciones abiertas (por confirmar).</p>
+      <p style="margin-top:8px">Ya entregaron diplomas a los alumnos del curso agosto–octubre. Precio y duración del curso: <strong>por confirmar</strong>, sin inventar.</p>
+      <p style="margin-top:12px"><a class="btn wa-link-q" href="https://wa.me/523111364934?text=Hola%2024K%2C%20quiero%20informaci%C3%B3n%20del%20Curso%20de%20Barber%C3%ADa%20Profesional.">Pedir informes por WhatsApp (por confirmar)</a></p>
+    </div>
+  </section>
+
+  <section id="reserva">
+    <h2>Reserva tu cita</h2>
+    <p class="sub">Paso 1: elige tu barbero. Paso 2: servicio. Paso 3: día. Paso 4: hora libre <em>para ese barbero</em>. Si un barbero está ocupado a las 10:00, otro sigue libre a las 10:00.</p>
+    <div class="err" id="formError"></div>
+    <div class="ok" id="formOk"></div>
+    <form class="reserva" id="bookingForm">
+      <div>
+        <label><span class="paso">1 ·</span> ¿Con qué barbero?</label>
+        <div class="barber-grid" id="barberGrid" role="radiogroup" aria-label="Elige tu barbero"></div>
+        <select id="barber" required style="display:none" aria-hidden="true" tabindex="-1"></select>
+        <p class="nota">Toca la foto del barbero que te va a atender. Los cinco con su foto real: Néstor, Erick, Abrahm Martínez, Dafnne y Jonathan Shavez.</p>
+      </div>
+      <div>
+        <label for="service"><span class="paso">2 ·</span> Servicio</label>
+        <select id="service" required></select>
+      </div>
+      <div>
+        <label for="day"><span class="paso">3 ·</span> Día</label>
+        <input type="date" id="day" required>
+        <p class="nota">Domingo cerrado. Lun–Vie con descanso de 14:00 a 16:00.</p>
+      </div>
+      <div>
+        <label for="time"><span class="paso">4 ·</span> Hora (libre para ese barbero)</label>
+        <select id="time" required disabled>
+          <option value="">Primero elige barbero, servicio y día</option>
+        </select>
+      </div>
+      <div>
+        <label for="name"><span class="paso">5 ·</span> Tu nombre</label>
+        <input type="text" id="name" required maxlength="80" placeholder="Tu nombre">
+      </div>
+      <div>
+        <label for="phone">Tu teléfono (para confirmarte por WhatsApp)</label>
+        <input type="tel" id="phone" required maxlength="20" placeholder="311 000 0000">
+      </div>
+      <button class="btn" type="submit">Apartar mi cita</button>
+      <p class="nota">Al apartar, tu cita queda guardada y aparece en el panel del dueño. El dueño te confirma por WhatsApp al 311-136-4934 (por confirmar como WhatsApp). Si tu cita requiere anticipo, pregunta al dueño — por confirmar.</p>
+    </form>
+    <p style="margin-top:16px">
+      <a class="btn-sec" href="https://book.heygoldie.com/24K-Goldn-Barber-Shop">Reservar en Goldie (citas que ya manejan)</a>
+    </p>
+    <p class="nota" style="margin-top:8px">Goldie se conserva para las citas que ya manejan ahí. Ojo: las reservas de Goldie NO se sincronizan solas con esta página; el dueño sigue revisando Goldie para las citas viejas.</p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong style="color:#d4af37">24K Goldn Barber Shop</strong> — Cam. Viejo a los Metates, Lomas de Cortes, Tepic, Nay.</p>
+    <p>Teléfono: <a href="tel:+523111364934">311-136-4934</a> · WhatsApp (por confirmar): <a class="wa-link" href="https://wa.me/523111364934"><span class="wa-number">311-136-4934</span></a> · Instagram: <a href="https://www.instagram.com/24k_goldn_barber_shop/">@24k_goldn_barber_shop</a> · Reservas Goldie: <a href="https://book.heygoldie.com/24K-Goldn-Barber-Shop">book.heygoldie.com/24K-Goldn-Barber-Shop</a></p>
+    <p style="margin-top:8px">Página en modo híbrido (piloto): las citas nuevas van por aquí, las de Goldie se conservan. Precios y horarios de su página de reservas (HeyGoldie, 30 nov 2026). Dirección y teléfono: pie de sus correos del 30 nov 2026. Lo no verificado se marca por confirmar.</p>
+    <p style="margin-top:16px; border:1px solid #333; border-radius:10px; padding:12px; font-size:13px">¿Eres el dueño? Edita tu página por WhatsApp o Telegram — cambia precios, promos y horarios desde tu celular. Propuesta de Conecta X: $3,000 MXN al año (por confirmar). <a href="panel.html">Ir al panel del dueño</a></p>
+  </div>
+</footer>
+
+<!-- Sin <script> de Supabase por CDN aquí: db.js lo carga solo si hay config puesta.
+     Así la página no se queda en blanco si el CDN tarda o falla. -->
+<script src="supabase-config.js"></script>
+<script src="db.js"></script>
+<script>
+(function () {
+  var B = window.Barber24K;
+  var banner = document.getElementById('dbBanner');
+  B.initDb().then(function () {
+    var st = B.dbStatusText();
+    banner.textContent = st.text;
+    banner.className = 'banner ' + (st.mode === 'supabase' ? 'live' : 'demo');
+  });
+
+  // Servicios con los precios editados por el dueño (tabla service_prices).
+  // Un servicio desactivado por el dueño no se muestra ni se puede reservar.
+  var serviceSel = document.getElementById('service');
+  var cards = document.getElementById('serviceCards');
+  function renderServices(list) {
+    serviceSel.innerHTML = '';
+    cards.innerHTML = '';
+    list.filter(function (s) { return s.active !== false; }).forEach(function (s) {
+      var o = document.createElement('option');
+      o.value = s.id;
+      o.textContent = s.name + ' — ' + B.formatPrice(s.price) + ' · ' + s.duration + ' min';
+      serviceSel.appendChild(o);
+      var d = document.createElement('div');
+      d.className = 'card';
+      d.innerHTML = '<h3></h3><div class="precio"></div><div class="dur"></div><p></p>';
+      d.querySelector('h3').textContent = s.name;
+      d.querySelector('.precio').textContent = B.formatPrice(s.price);
+      d.querySelector('.dur').textContent = s.duration + ' min';
+      d.querySelector('p').textContent = s.desc;
+      cards.appendChild(d);
+    });
+    refreshTimes();
+  }
+  B.loadServices().then(renderServices);
+
+  // Promo activa, WhatsApp de citas y horarios: los pone el dueño desde
+  // el panel (simulador de WhatsApp) o el bot. Sin promo activa, el héroe
+  // no muestra nada: no se inventa ninguna promo.
+  var promoBox = document.getElementById('promoBox');
+  var hoursTextEl = document.getElementById('hoursText');
+  function applySettingsToPage() {
+    var promo = B.getPromo();
+    if (promo.active) { promoBox.style.display = 'block'; promoBox.textContent = 'PROMO: ' + promo.text; }
+    else { promoBox.style.display = 'none'; promoBox.textContent = ''; }
+    if (hoursTextEl) hoursTextEl.textContent = 'Cam. Viejo a los Metates, Lomas de Cortes, Tepic, Nay. · ' + B.getHoursText();
+    var wa = B.getWhatsApp();
+    Array.prototype.forEach.call(document.querySelectorAll('.wa-link'), function (a) { a.href = wa.link; });
+    Array.prototype.forEach.call(document.querySelectorAll('.wa-number'), function (el) { el.textContent = wa.display; });
+    Array.prototype.forEach.call(document.querySelectorAll('.wa-link-q'), function (a) {
+      var q = a.href.split('?')[1];
+      a.href = wa.link + (q ? '?' + q : '');
+    });
+  }
+  B.loadSettings().then(applySettingsToPage);
+  B.subscribeSettings(function () {
+    B.loadSettings().then(applySettingsToPage);
+    B.loadServices().then(renderServices);
+  });
+
+  // Galería: publicaciones reales de Instagram (enlaces, sin copiar fotos).
+  var POSTS = [
+    { url: 'https://www.instagram.com/p/Dfmzh63RH0T/', date: '11 nov 2026', title: 'Agenda tu cita por WhatsApp', text: '“Lucir bien también es parte de estas fechas.” Citas al 311-136-4934.' },
+    { url: 'https://www.instagram.com/p/DfAPbJXmxAf/', date: '27 oct 2026', title: 'Entrega de diplomas', text: 'Diplomas a los alumnos del curso agosto–octubre, con Dorado como maestro.' },
+    { url: 'https://www.instagram.com/p/Dd-yUW4RJUL/', date: '1 oct 2026', title: '¿Ya andas clean?', text: 'Citas al 311-136-4934 (WhatsApp).' },
+    { url: 'https://www.instagram.com/p/DdSJ_A9BZQa/', date: '14 sep 2026', title: 'Horario', text: 'Lun a vie 10am–8pm, sáb 10am–5pm. Reserva por el botón del perfil o al 311-136-49-34.' },
+    { url: 'https://www.instagram.com/p/DZJFtOhNngz/', date: '3 jun 2026', title: 'Taper Fade y Barba', text: 'Reserva al 311 504 67 21 o por HeyGoldie. (Número distinto al de citas en Instagram — por confirmar con el dueño.)' },
+    { url: 'https://www.instagram.com/reel/DU3q5LyERVQ/', date: '17 feb 2026', title: 'Llegaron los Therians a la 24K', text: 'Reel con 125 me gusta: humor en la barbería.' },
+    { url: 'https://www.instagram.com/reel/Da1AQthMK3W/', date: '15 jul 2026', title: 'Próximo Curso de Barbería Profesional', text: 'Aprende desde cero. Inscripciones abiertas, lugares muy limitados. Tepic, Nayarit.' }
+  ];
+  var gal = document.getElementById('galeriaLista');
+  POSTS.forEach(function (p) {
+    var a = document.createElement('a');
+    a.className = 'gal-item'; a.href = p.url; a.target = '_blank'; a.rel = 'noopener';
+    a.innerHTML = '<h3></h3><p></p><span></span>';
+    a.querySelector('h3').textContent = p.title;
+    a.querySelector('p').textContent = p.text;
+    a.querySelector('span').textContent = p.date + ' · Ver en Instagram →';
+    gal.appendChild(a);
+  });
+  document.getElementById('galPrev').onclick = function () { gal.scrollBy({ left: -320, behavior: 'smooth' }); };
+  document.getElementById('galNext').onclick = function () { gal.scrollBy({ left: 320, behavior: 'smooth' }); };
+
+  // Reserva: barbero ANTES que día y hora.
+  var barberSel = document.getElementById('barber');
+  var dayInput = document.getElementById('day');
+  var timeSel = document.getElementById('time');
+  var errBox = document.getElementById('formError');
+  var okBox = document.getElementById('formOk');
+  // Fecha mínima hoy y máxima a 30 días (Sesión 27, GPT-11), en fecha
+  // LOCAL: toISOString() es UTC y en la tarde de Tepic ya es otro día.
+  var today = new Date();
+  var maxDay = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 30);
+  dayInput.min = B.localDateStr(today);
+  dayInput.max = B.localDateStr(maxDay);
+
+  function showErr(msg) { errBox.style.display = 'block'; errBox.textContent = msg; okBox.style.display = 'none'; }
+  function showOk(html) { okBox.style.display = 'block'; okBox.innerHTML = html; errBox.style.display = 'none'; }
+
+  // Avatares de barbero: foto en miniatura, tap para elegir.
+  // El <select> oculto se mantiene sincronizado para que el resto
+  // del formulario (horas libres, guardado) siga funcionando igual.
+  var barberGrid = document.getElementById('barberGrid');
+  B.loadBarbers().then(function (barbers) {
+    barberSel.innerHTML = '<option value="">Elige tu barbero</option>';
+    barberGrid.innerHTML = '';
+    barbers.forEach(function (b) {
+      var o = document.createElement('option');
+      o.value = b.id; o.textContent = b.name;
+      barberSel.appendChild(o);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'barber-btn';
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-label', 'Barbero ' + b.name);
+      if (b.photo) {
+        var img = document.createElement('img');
+        img.src = b.photo; img.alt = 'Foto de ' + b.name; img.loading = 'lazy';
+        btn.appendChild(img);
+      } else {
+        var fb = document.createElement('span');
+        fb.className = 'avatar-fallback';
+        fb.textContent = (b.name || '?').trim().charAt(0).toUpperCase();
+        btn.appendChild(fb);
+      }
+      var nm = document.createElement('span');
+      nm.textContent = b.name;
+      btn.appendChild(nm);
+      if (b.pending) {
+        var tag = document.createElement('small');
+        tag.textContent = 'por confirmar';
+        btn.appendChild(tag);
+      }
+      btn.addEventListener('click', function () {
+        barberSel.value = b.id;
+        Array.prototype.forEach.call(barberGrid.children, function (c) { c.classList.remove('selected'); });
+        btn.classList.add('selected');
+        btn.setAttribute('aria-checked', 'true');
+        refreshTimes();
+        pushActivity();
+      });
+      barberGrid.appendChild(btn);
+    });
+  });
+
+  function refreshTimes() {
+    var barberId = barberSel.value;
+    var svc = B.serviceById(serviceSel.value);
+    var day = dayInput.value;
+    timeSel.innerHTML = '';
+    timeSel.disabled = true;
+    if (!barberId || !svc || !day) {
+      timeSel.innerHTML = '<option value="">Primero elige barbero, servicio y día</option>';
+      return Promise.resolve();
+    }
+    // Solo huecos ocupados (sin nombres ni teléfonos): la página del
+    // cliente no lee la tabla de reservas (Sesión 27, endurecimiento).
+    return B.loadOccupiedSlots().then(function (list) {
+      var free = B.freeStartTimes(day, svc, list, barberId);
+      var all = B.availableStartTimes(day, svc);
+      if (!all.length) {
+        // O está cerrado ese día, o es hoy y ya pasaron todas las horas.
+        var msg = B.dayHasHours(day) ? 'Ya no hay horas libres hoy, elige otro día' : 'Cerrado ese día';
+        timeSel.innerHTML = '<option value="">' + msg + '</option>';
+        return;
+      }
+      if (!free.length) {
+        timeSel.innerHTML = '<option value="">Sin horas libres para ese barbero ese día</option>';
+        return;
+      }
+      timeSel.disabled = false;
+      timeSel.innerHTML = '<option value="">Elige la hora</option>';
+      all.forEach(function (t) {
+        var o = document.createElement('option');
+        o.value = t;
+        var busy = free.indexOf(t) === -1;
+        o.textContent = t + (busy ? ' — Ocupada' : '');
+        o.disabled = busy;
+        timeSel.appendChild(o);
+      });
+    });
+  }
+  // ---- Indicador EN VIVO "Agendando..." para el panel del dueño ----
+  // Cada cambio en el formulario avisa al dueño lo que el cliente lleva
+  // elegido (barbero, servicio, día, hora, nombre). NO bloquea la hora y
+  // NO es una reserva: al confirmar la cita o al salir, se borra solo.
+  // Sin Supabase conectado, solo funciona entre pestañas del mismo navegador
+  // (modo demo local); entre teléfonos distintos necesita la base en la nube.
+  var nameInput = document.getElementById('name');
+  function currentActivityState() {
+    var barber = B.barberById(barberSel.value);
+    var svc = B.serviceById(serviceSel.value);
+    return {
+      barber_id: barber ? barber.id : null,
+      barber_name: barber ? barber.name : null,
+      service: svc ? svc.name : null,
+      day: dayInput.value || null,
+      time: timeSel.value || null,
+      client_name: nameInput.value.trim() || null
+    };
+  }
+  function pushActivity() { B.updateActivity(currentActivityState()); }
+  B.startActivityHeartbeat(currentActivityState);
+  window.addEventListener('pagehide', function () { B.stopActivity(); B.stopActivityHeartbeat(); });
+  barberSel.addEventListener('change', function () { refreshTimes(); pushActivity(); });
+  serviceSel.addEventListener('change', function () { refreshTimes(); pushActivity(); });
+  dayInput.addEventListener('change', function () { refreshTimes(); pushActivity(); });
+  timeSel.addEventListener('change', pushActivity);
+  nameInput.addEventListener('input', pushActivity);
+
+  document.getElementById('bookingForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var barberId = barberSel.value;
+    var barber = B.barberById(barberId);
+    var svc = B.serviceById(serviceSel.value);
+    var day = dayInput.value, time = timeSel.value;
+    var name = document.getElementById('name').value.trim();
+    var phone = document.getElementById('phone').value.trim();
+    if (!barber || !svc || !day || !time || !name) { showErr('Falta elegir barbero, servicio, día, hora y tu nombre.'); return; }
+    // Teléfono obligatorio (Sesión 27, GPT-6): sin él el dueño no puede
+    // confirmar la cita ni avisar si algo cambia.
+    var phoneDigits = phone.replace(/\D/g, '');
+    if (phoneDigits.length < 10) { showErr('Escribe tu teléfono (10 dígitos) para que el dueño te confirme la cita por WhatsApp.'); return; }
+    B.loadOccupiedSlots().then(function (list) {
+      if (B.overlaps(list, day, time, svc.duration, barberId)) {
+        showErr('Esa hora ya se ocupó con ' + barber.name + '. Elige otra hora o a otro barbero.');
+        return refreshTimes();
+      }
+      return B.saveReservation({
+        barber_id: barber.id, barber_name: barber.name,
+        service_id: svc.id,
+        service: svc.name, price: svc.price, duration_minutes: svc.duration,
+        day: day, time: time, name: name, phone: phone
+      }).then(function (rec) {
+        var fecha = new Date(day + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        var wa = B.getWhatsApp();
+        showOk('<h3>¡Cita apartada!</h3><p><strong>' + svc.name + '</strong> con <strong>' + barber.name + '</strong><br>' +
+          fecha + ' a las ' + time + ' · ' + B.formatPrice(svc.price) + ' · ' + svc.duration + ' min<br>' +
+          'A nombre de ' + name + '. El dueño te confirma por WhatsApp al ' + wa.display + '.</p>' +
+          '<p style="margin-top:8px"><a class="btn" style="background:#25d366;color:#062b16" href="' + wa.link + '?text=' +
+          encodeURIComponent('Hola 24K, acabo de apartar ' + svc.name + ' con ' + barber.name + ' el ' + day + ' a las ' + time + ', a nombre de ' + name + '.') +
+          '">Confirmar por WhatsApp</a></p>' +
+          '<p style="margin-top:8px"><a class="btn-sec" href="' + wa.link + '?text=' +
+          encodeURIComponent('Hola 24K, quiero cancelar mi cita de ' + svc.name + ' con ' + barber.name + ' el ' + day + ' a las ' + time + ', a nombre de ' + name + '.') +
+          '">Cancelar por WhatsApp</a></p>');
+        // Cita confirmada: ya no está agendando, ahora es reserva normal.
+        B.stopActivity();
+        B.stopActivityHeartbeat();
+        document.getElementById('bookingForm').reset();
+        refreshTimes();
+      });
+    }).catch(function (e) {
+      // Error de choque traducido (Sesión 27, GPT-15): nada de texto
+      // técnico de la base de datos para el cliente.
+      var msg = String((e && e.message) || e || '');
+      if (/ocup|duplicate|unique|choque|solap/i.test(msg)) {
+        showErr('Esa hora se acaba de ocupar, elige otra.');
+      } else {
+        showErr('No se pudo guardar la cita: ' + msg);
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

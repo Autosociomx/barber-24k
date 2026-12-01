@@ -1,0 +1,1 @@
+{"$schema":"https://openapi.vercel.sh/vercel.json","headers":[{"headers":[{"key":"X-Robots-Tag","value":"noindex, nofollow"}],"source":"/panel.html"},{"headers":[{"key":"Cache-Control","value":"no-store"}],"source":"/supabase-config.js"}]}
