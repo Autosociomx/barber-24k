@@ -16,7 +16,10 @@
   .banner { padding:10px 16px; font-size:14px; text-align:center; }
   .banner.demo { background:#3a2f00; color:#ffe27a; }
   .banner.live { background:#0d3b1e; color:#a7f3c7; }
-  .warn { background:#3a1111; border:1px solid #7a2222; border-radius:10px; padding:12px; margin:16px 0; color:#fecaca; font-size:14px; }
+  .wrap.locked > *:not(#pinGate) { display:none; }
+  .pin-gate { background:#1c1c1c; border:1px solid var(--dorado); border-radius:12px; padding:20px; margin:24px 0; max-width:440px; }
+  .pin-gate h2 { color:var(--dorado); font-size:20px; margin-bottom:8px; }
+  .pin-gate input { width:100%; margin-top:8px; text-align:center; letter-spacing:6px; font-size:20px; }
   /* Zona EN VIVO: clientes agendando ahora mismo, como "Escribiendo..." */
   .live-zone { background:#1c1c1c; border:1px solid var(--dorado); border-radius:12px; padding:14px; margin:16px 0; }
   .live-zone h2 { color:var(--dorado); font-size:18px; display:flex; align-items:center; gap:8px; }
@@ -60,15 +63,21 @@
   <header>
     <h1>Panel del dueño — 24K Goldn Barber Shop</h1>
     <p class="nota">Link aparte, solo para el dueño. NO está enlazado desde la página del cliente. No lo compartas en público.</p>
+    <p style="margin-top:10px"><button type="button" class="ghost" id="btnChangePin">Cambiar PIN</button> <button type="button" class="ghost" id="btnLogout">Cerrar sesión</button></p>
   </header>
 
-  <div class="warn">
-    <strong>ADVERTENCIA REAL: este panel NO tiene clave.</strong> Quien tenga este enlace ve las
-    citas con nombre y teléfono, puede cancelarlas y puede cambiar precios, promo y horarios.
-    Pásalo SOLO a Dorado por WhatsApp privado, nunca en público ni en grupos.
-    La clave del panel y la autenticación del dueño están pendientes: esto es un piloto
-    en revisión, no el sistema final. Las reservas de Goldie NO aparecen aquí: Goldie es
-    otro sistema, el dueño sigue revisándolo aparte.
+  <div id="pinGate" class="pin-gate">
+    <h2>Panel del dueño — entra con tu PIN</h2>
+    <p id="pinMsg">Ingresa tu PIN de 6 dígitos.</p>
+    <input id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="••••••" autocomplete="off">
+    <div id="pinCreate" style="display:none">
+      <p class="nota" style="margin:8px 0">Crea tu propio PIN de 6 dígitos. Solo tú lo sabrás; guárdalo, porque sin él no entras.</p>
+      <input id="pinNew" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Nuevo PIN (6 dígitos)" autocomplete="off">
+      <input id="pinConfirm" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Confirma tu nuevo PIN" autocomplete="off" style="margin-top:8px">
+    </div>
+    <p style="margin-top:12px"><button type="button" id="pinBtn">Entrar</button></p>
+    <p class="nota" id="pinHint">Si es tu primera vez, el PIN es 123456. Al entrar, te pedirá crear el tuyo.</p>
+    <p class="nota" id="pinErr" style="color:#fecaca"></p>
   </div>
 
   <div class="live-zone" id="liveZone">
@@ -176,12 +185,123 @@
 <script>
 (function () {
   var B = window.Barber24K;
+  var wrapEl = document.querySelector('.wrap');
+  wrapEl.classList.add('locked');
   var banner = document.getElementById('dbBanner');
   B.initDb().then(function () {
     var st = B.dbStatusText();
     banner.textContent = st.text;
     banner.className = 'banner ' + (st.mode === 'supabase' ? 'live' : 'demo');
   });
+
+  // ---- Puerta de PIN: el dueño entra con 123456 y crea su propio PIN ----
+  var pinGate = document.getElementById('pinGate');
+  var pinMsg = document.getElementById('pinMsg');
+  var pinInput = document.getElementById('pinInput');
+  var pinCreate = document.getElementById('pinCreate');
+  var pinNew = document.getElementById('pinNew');
+  var pinConfirm = document.getElementById('pinConfirm');
+  var pinBtn = document.getElementById('pinBtn');
+  var pinErr = document.getElementById('pinErr');
+  var pinHint = document.getElementById('pinHint');
+  var pinMode = 'enter'; // 'enter' | 'create'
+  var storedHash = null, defaultHash = null, pinCurrent = null;
+  var booted = false;
+  function boot() {
+    if (booted) return;
+    booted = true;
+    refresh();
+    refreshActivity();
+    refreshCrm();
+    refreshEditor();
+    B.subscribeReservations(function () { refresh(); });
+    B.subscribeActivity(function () { refreshActivity(); });
+    setInterval(refresh, 15000);
+    setInterval(refreshActivity, 5000);
+  }
+  function unlock() {
+    wrapEl.classList.remove('locked');
+    boot();
+  }
+  function showCreate(first) {
+    pinMode = 'create';
+    pinCreate.style.display = 'block';
+    pinInput.style.display = 'none';
+    pinMsg.textContent = first
+      ? 'Ese es el PIN por defecto. Crea tu propio PIN de 6 dígitos:'
+      : 'Crea tu nuevo PIN de 6 dígitos:';
+    pinBtn.textContent = 'Guardar mi PIN';
+    pinHint.textContent = 'No uses 123456: ese es el PIN por defecto y no se acepta como PIN final.';
+    pinErr.textContent = '';
+    pinNew.value = ''; pinConfirm.value = '';
+    pinNew.focus();
+  }
+  function startGate() {
+    B.getPinHash().then(function (h) {
+      storedHash = h;
+      return B.sha256Hex(B.PIN_SALT + B.DEFAULT_PIN);
+    }).then(function (dh) {
+      defaultHash = dh;
+      if (!storedHash) { showCreate(true); return; }
+      return B.hasPanelSession(storedHash).then(function (ok) {
+        if (ok) unlock();
+        else pinInput.focus();
+      });
+    }).catch(function (e) {
+      pinErr.textContent = 'No se pudo leer el PIN de la base: ' + (e && e.message ? e.message : 'error');
+    });
+  }
+  pinBtn.onclick = function () {
+    pinErr.textContent = '';
+    if (pinMode === 'enter') {
+      var pin = pinInput.value.trim();
+      if (!/^\d{6}$/.test(pin)) { pinErr.textContent = 'El PIN tiene 6 dígitos.'; return; }
+      B.sha256Hex(B.PIN_SALT + pin).then(function (h) {
+        if (h !== storedHash) { pinErr.textContent = 'PIN incorrecto. Inténtalo de nuevo.'; pinInput.value = ''; pinInput.focus(); return; }
+        pinCurrent = pin;
+        if (h === defaultHash) { showCreate(true); return; }
+        B.savePanelSession(h).then(unlock);
+      });
+    } else {
+      var np = pinNew.value.trim(), cf = pinConfirm.value.trim();
+      if (!/^\d{6}$/.test(np)) { pinErr.textContent = 'El nuevo PIN tiene 6 dígitos.'; return; }
+      if (np !== cf) { pinErr.textContent = 'Los dos PIN no coinciden.'; pinConfirm.value = ''; pinConfirm.focus(); return; }
+      if (np === B.DEFAULT_PIN) { pinErr.textContent = 'Ese es el PIN por defecto. Elige otro.'; return; }
+      B.changePin(pinCurrent || B.DEFAULT_PIN, np).then(function (newHash) {
+        storedHash = newHash;
+        pinCurrent = np;
+        pinMode = 'enter';
+        pinCreate.style.display = 'none';
+        pinInput.style.display = '';
+        pinInput.value = '';
+        pinMsg.textContent = 'PIN guardado. Ya quedó como tu contraseña.';
+        pinBtn.textContent = 'Entrar';
+        pinHint.textContent = 'Tu PIN quedó guardado en este aparato: la próxima vez entras directo.';
+        return B.savePanelSession(newHash);
+      }).then(unlock).catch(function (e) {
+        pinErr.textContent = 'No se pudo guardar el PIN: ' + (e && e.message ? e.message : 'error');
+      });
+    }
+  };
+  pinInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') pinBtn.onclick(); });
+  pinConfirm.addEventListener('keydown', function (e) { if (e.key === 'Enter') pinBtn.onclick(); });
+  document.getElementById('btnChangePin').onclick = function () {
+    pinMode = 'enter';
+    wrapEl.classList.add('locked');
+    pinCreate.style.display = 'none';
+    pinInput.style.display = '';
+    pinInput.value = '';
+    pinMsg.textContent = 'Primero tu PIN actual:';
+    pinBtn.textContent = 'Entrar';
+    pinHint.textContent = '';
+    pinErr.textContent = '';
+    pinInput.focus();
+  };
+  document.getElementById('btnLogout').onclick = function () {
+    B.clearPanelSession();
+    location.reload();
+  };
+  startGate();
 
   var fBarber = document.getElementById('fBarber');
   var fDay = document.getElementById('fDay');
@@ -327,8 +447,6 @@
       .catch(function () { /* sin actividad no se rompe el panel */ });
   }
   fDay.value = new Date().toISOString().slice(0, 10);
-  refresh();
-  refreshActivity();
   B.initDb().then(function () {
     if (B.dbMode() === 'demo') {
       liveNoteEl.textContent = 'Modo demo local: el aviso “Agendando...” solo se ve entre pestañas de este mismo navegador. Para verlo entre teléfonos distintos (cliente en su celular, dueño en el panel), conecta Supabase en supabase-config.js.';
@@ -336,10 +454,7 @@
       liveNoteEl.textContent = 'En vivo entre teléfonos: lo que un cliente elige en su celular aparece aquí al instante. Al confirmar, su aviso desaparece y la cita aparece abajo como reserva normal.';
     }
   });
-  B.subscribeReservations(function () { refresh(); });
-  B.subscribeActivity(function () { refreshActivity(); });
-  setInterval(refresh, 15000);
-  setInterval(refreshActivity, 5000);
+  // (Las suscripciones y los intervalos se prenden en boot(), al entrar con el PIN.)
 
 
   // ---- Editor directo de precios, promo, WhatsApp y horarios ----
@@ -512,9 +627,7 @@
       renderCrm();
     });
   });
-  refreshCrm();
-
-  refreshEditor();
+  // (refreshCrm y refreshEditor se prenden en boot(), al entrar con el PIN.)
 })();
 </script>
 </body>

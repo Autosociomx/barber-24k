@@ -721,3 +721,34 @@ grant execute on function public.clientes_crm() to anon;
 -- pg_get_constraintdef(oid) like '%status%';
 alter table public.reservations drop constraint if exists reservations_status_check;
 alter table public.reservations add constraint reservations_status_check check (status in ('active', 'confirmed', 'cancelled'));
+
+-- 10) PIN del panel del dueño (1 dic 2026, Miguel: PIN por defecto
+-- 123456; al entrar, el panel pide crear el PIN propio en automático).
+-- El PIN se guarda como hash SHA-256 con sal 'panel-24k:' en
+-- settings.panel_pin_hash. cambiar_pin solo permite cambiarlo si se
+-- conoce el hash actual, para que nadie lo sobreescriba a ciegas.
+-- Semilla: hash de 'panel-24k:123456' =
+-- 5a022c0c8a0e51413b6999a7828899c0f27af29609e950d82ed9cd9f80e62197
+-- (verificado en Node: sha256('panel-24k:123456')).
+create or replace function public.cambiar_pin(p_actual_hash text, p_nuevo_hash text)
+returns void language plpgsql security definer as $$
+declare v_actual text;
+begin
+  if p_nuevo_hash is null or length(p_nuevo_hash) <> 64 then
+    raise exception 'PIN nuevo no válido';
+  end if;
+  select value into v_actual from public.settings where key = 'panel_pin_hash';
+  if v_actual is null then
+    raise exception 'PIN no inicializado';
+  end if;
+  if v_actual <> p_actual_hash then
+    raise exception 'PIN actual incorrecto';
+  end if;
+  update public.settings set value = p_nuevo_hash, updated_at = now() where key = 'panel_pin_hash';
+end;
+$$;
+grant execute on function public.cambiar_pin(text, text) to anon;
+
+insert into public.settings (key, value)
+values ('panel_pin_hash', '5a022c0c8a0e51413b6999a7828899c0f27af29609e950d82ed9cd9f80e62197')
+on conflict (key) do nothing;

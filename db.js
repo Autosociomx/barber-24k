@@ -741,6 +741,119 @@
     return { mode: 'demo', text: 'Base por conectar — modo demo local: las reservas solo se guardan en este navegador, NO están en la nube todavía. Pon las claves de Supabase en supabase-config.js para activar el vivo.' };
   }
 
+  // ---- PIN del panel del dueño (1 dic 2026) ----
+  // El dueño entra con el PIN por defecto 123456 y el panel le pide
+  // crear su propio PIN de 6 dígitos en automático. El PIN se guarda
+  // como hash SHA-256 (sal 'panel-24k:') en settings.panel_pin_hash y
+  // solo se puede cambiar conociendo el PIN actual (RPC cambiar_pin),
+  // para que nadie lo sobreescriba a ciegas. La sesión queda guardada
+  // en ESTE navegador (localStorage): entrar una vez en la computadora
+  // y una vez en el celular basta; cada aparato guarda su sesión.
+  // LÍMITE HONESTO: esto es una puerta blanda para el piloto, no un
+  // login real. El hash se lee por la misma vía que los ajustes (anon),
+  // así que un PIN de 6 dígitos se puede adivinar por fuerza bruta si
+  // alguien consigue el enlace. El login con correo y clave (Supabase
+  // Auth) es la versión fuerte y queda para después.
+  var PIN_SALT = 'panel-24k:';
+  var PIN_SESSION_KEY = 'barber24k_panel_session';
+  var PIN_DEVICE_KEY = 'barber24k_panel_device';
+  var DEFAULT_PIN = '123456';
+
+  function sha256Hex(str) {
+    if (global.crypto && global.crypto.subtle && global.crypto.subtle.digest) {
+      var data = new TextEncoder().encode(str);
+      return global.crypto.subtle.digest('SHA-256', data).then(function (buf) {
+        var bytes = new Uint8Array(buf);
+        var hex = '';
+        for (var i = 0; i < bytes.length; i++) hex += ('0' + bytes[i].toString(16)).slice(-2);
+        return hex;
+      });
+    }
+    // Respaldo sin crypto.subtle (contexto no seguro): hash simple,
+    // solo para que la puerta no se rompa; no es seguridad real.
+    var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (var j = 0; j < str.length; j++) {
+      var ch = str.charCodeAt(j);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return Promise.resolve(('00000000' + (h2 >>> 0).toString(16)).slice(-8) + ('00000000' + (h1 >>> 0).toString(16)).slice(-8));
+  }
+
+  // Hash del PIN guardado (o null si la base todavía no tiene PIN).
+  // En modo demo se siembra el PIN por defecto en este navegador.
+  function getPinHash() {
+    return ready.then(function () {
+      if (mode === 'supabase' && supabaseClient) {
+        return loadSettings().then(function (s) { return s.panel_pin_hash || null; });
+      }
+      var stored = {};
+      try { stored = JSON.parse(global.localStorage.getItem(DEMO_SETTINGS_KEY) || '{}') || {}; } catch (e) { stored = {}; }
+      if (!stored.panel_pin_hash) {
+        return sha256Hex(PIN_SALT + DEFAULT_PIN).then(function (h) {
+          stored.panel_pin_hash = h;
+          try { global.localStorage.setItem(DEMO_SETTINGS_KEY, JSON.stringify(stored)); } catch (e) {}
+          return h;
+        });
+      }
+      return stored.panel_pin_hash;
+    });
+  }
+
+  // Cambia el PIN: exige el PIN actual (texto) y el nuevo (6 dígitos,
+  // distinto del 123456). En la nube lo valida la RPC cambiar_pin.
+  function changePin(currentPin, newPin) {
+    if (!/^\d{6}$/.test(String(newPin || ''))) return Promise.reject(new Error('El nuevo PIN tiene 6 dígitos.'));
+    if (String(newPin) === DEFAULT_PIN) return Promise.reject(new Error('Ese es el PIN por defecto. Elige otro.'));
+    return ready.then(function () {
+      return sha256Hex(PIN_SALT + String(currentPin)).then(function (curHash) {
+        return sha256Hex(PIN_SALT + String(newPin)).then(function (newHash) {
+          if (mode === 'supabase' && supabaseClient) {
+            return rpc('cambiar_pin', { p_actual_hash: curHash, p_nuevo_hash: newHash }).then(function () { return newHash; });
+          }
+          var stored = {};
+          try { stored = JSON.parse(global.localStorage.getItem(DEMO_SETTINGS_KEY) || '{}') || {}; } catch (e) { stored = {}; }
+          if (stored.panel_pin_hash && stored.panel_pin_hash !== curHash) throw new Error('PIN actual incorrecto.');
+          stored.panel_pin_hash = newHash;
+          try { global.localStorage.setItem(DEMO_SETTINGS_KEY, JSON.stringify(stored)); } catch (e) {}
+          return newHash;
+        });
+      });
+    });
+  }
+
+  function getPanelDeviceId() {
+    var id = null;
+    try {
+      id = global.localStorage.getItem(PIN_DEVICE_KEY);
+      if (!id) {
+        id = 'dev-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 100000).toString(36);
+        global.localStorage.setItem(PIN_DEVICE_KEY, id);
+      }
+    } catch (e) {
+      id = 'dev-' + Date.now().toString(36);
+    }
+    return id;
+  }
+  // Guarda la sesión de ESTE aparato: con el hash del PIN y el id del
+  // aparato se genera un token; si el PIN cambia, la sesión caduca.
+  function savePanelSession(pinHash) {
+    return sha256Hex(pinHash + ':' + getPanelDeviceId()).then(function (tok) {
+      try { global.localStorage.setItem(PIN_SESSION_KEY, tok); } catch (e) {}
+    });
+  }
+  function hasPanelSession(pinHash) {
+    var saved = null;
+    try { saved = global.localStorage.getItem(PIN_SESSION_KEY); } catch (e) {}
+    if (!saved) return Promise.resolve(false);
+    return sha256Hex(pinHash + ':' + getPanelDeviceId()).then(function (tok) { return tok === saved; });
+  }
+  function clearPanelSession() {
+    try { global.localStorage.removeItem(PIN_SESSION_KEY); } catch (e) {}
+  }
+
   global.Barber24K = {
     BUSINESS: BUSINESS,
     SERVICES: SERVICES,
@@ -779,6 +892,15 @@
     getWhatsApp: getWhatsApp,
     getHoursText: getHoursText,
     subscribeSettings: subscribeSettings,
+    // PIN del panel del dueño
+    PIN_SALT: PIN_SALT,
+    DEFAULT_PIN: DEFAULT_PIN,
+    sha256Hex: sha256Hex,
+    getPinHash: getPinHash,
+    changePin: changePin,
+    savePanelSession: savePanelSession,
+    hasPanelSession: hasPanelSession,
+    clearPanelSession: clearPanelSession,
     // Actividad "Agendando..." en vivo
     startActivity: startActivity,
     updateActivity: updateActivity,

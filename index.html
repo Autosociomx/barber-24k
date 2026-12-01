@@ -30,9 +30,6 @@
   .btn-sec { display:inline-block; background:transparent; color:var(--dorado); border:2px solid var(--dorado); font-weight:700; padding:12px 18px; border-radius:10px; text-decoration:none; }
   .btn-wa { background:#25d366; color:#062b16; }
   .promo-box { display:none; margin-top:12px; background:rgba(212,175,55,.15); border:1px solid var(--dorado); color:#ffe27a; border-radius:10px; padding:10px 14px; font-weight:700; max-width:640px; }
-  .banner { padding:10px 16px; font-size:14px; text-align:center; }
-  .banner.demo { background:#3a2f00; color:#ffe27a; }
-  .banner.live { background:#0d3b1e; color:#a7f3c7; }
   section { padding:28px 0; }
   h2 { color:var(--dorado); font-size:24px; margin-bottom:6px; }
   .sub { color:var(--gris); margin-bottom:16px; }
@@ -78,8 +75,6 @@
 </style>
 </head>
 <body>
-
-<div id="dbBanner" class="banner demo">Base por conectar — modo demo local.</div>
 
 <header class="hero">
   <img src="assets/fachada-24k.jpg" alt="Fachada de 24K Goldn Barber Shop, negra con letras doradas Barber Shop 24K, en Tepic">
@@ -197,12 +192,7 @@
 <script>
 (function () {
   var B = window.Barber24K;
-  var banner = document.getElementById('dbBanner');
-  B.initDb().then(function () {
-    var st = B.dbStatusText();
-    banner.textContent = st.text;
-    banner.className = 'banner ' + (st.mode === 'supabase' ? 'live' : 'demo');
-  });
+  B.initDb();
 
   // Servicios con los precios editados por el dueño (tabla service_prices).
   // Un servicio desactivado por el dueño no se muestra ni se puede reservar.

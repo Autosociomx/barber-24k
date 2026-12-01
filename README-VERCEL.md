@@ -27,12 +27,17 @@ cero de las cuatro: por eso es piloto.
   cuando hay una activa. Sin enlace al panel en el pie: el panel es
   solo su link aparte (1 dic 2026).
 - `panel.html` — panel del dueño (enlace aparte, no se comparte con
-  clientes; lleva `noindex, nofollow`): reservas por barbero y día con
-  botón Aprobar por cita (la confirmada sigue bloqueando su hora),
-  zona EN VIVO "Agendando...", editor directo de precios, promo,
-  WhatsApp y horarios (con domingo), y sección Clientes (CRM) con
-  segmentos y recordatorios/ofertas por WhatsApp. Sin chat simulado
-  (quitado 1 dic 2026).
+  clientes; lleva `noindex, nofollow`): **puerta de PIN** (1 dic 2026:
+  PIN por defecto 123456; al entrar, el panel pide crear el PIN propio
+  de 6 dígitos en automático; la sesión queda guardada en cada aparato,
+  computadora y celular; hay Cambiar PIN y Cerrar sesión; el PIN vive
+  como hash en settings.panel_pin_hash, RPC cambiar_pin, sección 10),
+  reservas por barbero y día con botón Aprobar por cita (la confirmada
+  sigue bloqueando su hora), zona EN VIVO "Agendando...", editor directo
+  de precios, promo, WhatsApp y horarios (con domingo), y sección
+  Clientes (CRM) con segmentos y recordatorios/ofertas por WhatsApp.
+  Sin chat simulado (quitado 1 dic 2026) y sin la caja de advertencia
+  (quitada 1 dic 2026, la puerta de PIN la sustituye).
 - `db.js` — habla con Supabase por **RPC validadas** (Sesión 27,
   sección 8 y sección 9 del schema): reservar, confirmar, cancelar,
   listar, clientes del CRM y cambiar precios ya no son inserts/updates
@@ -138,11 +143,13 @@ Qué cerró la sección 8 (RPC validadas):
   settings; la promo solo por `promo_active`.
 
 Qué SIGUE ABIERTO (piloto con el panel en revisión):
-- **El panel NO tiene clave.** Quien tenga el enlace ve todas las
-  reservas y puede cancelar y cambiar precios. Por eso el enlace es
-  solo para Dorado, por WhatsApp privado. La clave con PIN está
-  pendiente del voto de Miguel (1 dic 2026: PIN rápido, login con
-  correo, o link con clave). La clave real (Supabase Auth) es el
+- **El panel tiene PIN, pero es una puerta blanda, no un login real.**
+  El PIN por defecto es 123456 y el panel obliga a cambiarlo en la
+  primera entrada. La sesión queda guardada por aparato. Límite: el
+  hash se lee por la misma vía que los ajustes (anon), así que un PIN
+  de 6 dígitos se puede adivinar por fuerza bruta si alguien consigue
+  el enlace. Por eso el enlace sigue siendo solo para Dorado, por
+  WhatsApp privado. El login con correo y clave (Supabase Auth) es el
   siguiente paso.
 - Las RPC las puede llamar cualquiera con la anon key dentro de su
   validación: cancelar una cita conociendo su id, listar el panel,
@@ -158,10 +165,9 @@ Qué SIGUE ABIERTO (piloto con el panel en revisión):
 
 ## Qué queda para después (según la síntesis de la Sesión 27)
 
-- **Clave del panel**: Miguel vota entre PIN rápido, login con correo,
-  o link con clave (pendiente 1 dic 2026).
 - **Autenticación del dueño** (Supabase Auth) en el panel + clave
-  real, para que el enlace no sea la única protección.
+  real, para que el enlace no sea la única protección (el PIN rápido
+  quedó implementado 1 dic 2026; Auth es la versión fuerte).
 - **CAPTCHA** en el formulario de reserva.
 - **Secreto del webhook** de Telegram (`secret_token`) + verificación
   de origen en `api/telegram-bot.js`.
